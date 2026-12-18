@@ -1,0 +1,285 @@
+import type { UniverseDatabase } from "../types.js";
+
+export const DEFAULT_UNIVERSE_DB: UniverseDatabase = {
+  homepage: {
+    universeTitle: "AWS Student Builder Group",
+    universeSubtitle:
+      "The official student-led cloud engineering community at Ramdeobaba University, Nagpur — empowering builders to architect, deploy, and innovate on AWS.",
+    heroBadge: "Ramdeobaba University, Nagpur • ap-south-1 Cloud Collective",
+    campusName: "Ramdeobaba University (RBU), Katol Road, Nagpur",
+    missionHighlight:
+      "Peer-led cloud engineering labs, serverless buildathons, certification study jams, and applied Generative AI exploration open to every branch on campus.",
+    featuredCalloutTitle: "Collaborate With RBU Cloud Builders",
+    featuredCalloutBody:
+      "Industry engineers, AWS Community Builders, sponsors, and campus partners are invited to mentor student cohorts, host technical talks, or co-create Nagpur cloud hackathons.",
+    stats: [
+      { label: "Cloud Pathways", value: "4 Tracks" },
+      { label: "Campus Format", value: "Hands-On Labs" },
+      { label: "AWS Region", value: "ap-south-1" },
+      { label: "Open Access", value: "All RBU Branches" },
+    ],
+  },
+  about: {
+    mission:
+      "To cultivate a vibrant, hands-on cloud engineering culture at Ramdeobaba University, Nagpur by helping students learn AWS fundamentals, build production-ready architectures, and collaborate on real-world solutions.",
+    vision:
+      "To establish Ramdeobaba University as a premier student cloud innovation hub in Central India where learners transition confidently from classroom theory to certified, industry-ready cloud builders.",
+    objectives: [
+      "Conduct regular hands-on labs covering AWS Compute, Serverless, Networking, Containers, and Generative AI.",
+      "Run structured peer study jams aligned with AWS Certified Cloud Practitioner, Solutions Architect, and AI Practitioner paths.",
+      "Promote safe cloud engineering practices including IAM least privilege, AWS Budgets alerts, and Well-Architected principles.",
+      "Connect RBU student builders with industry mentors, alumni, speakers, and technical collaborators.",
+    ],
+    campusContext:
+      "Hosted within Ramdeobaba University (RBU), Katol Road, Nagpur – 440013, bringing together curious builders from CSE, IT, AI/ML, Data Science, Cyber Security, and Electronics.",
+  },
+  events: [
+    {
+      id: "evt-placeholder-1",
+      title: "[Upcoming Workshop Title — Editable in Admin]",
+      status: "upcoming",
+      category: "Workshop",
+      date: "TBD — Update via /admin",
+      time: "2:30 PM – 4:30 PM IST",
+      venue: "[Campus Lab / Hall — Editable Placeholder]",
+      description:
+        "Placeholder upcoming hands-on session introducing AWS account security, IAM basics, S3 static hosting, and CloudFront delivery. Replace with confirmed workshop details in the Admin Panel.",
+      highlights: [
+        "Editable agenda bullet 1: Cloud Foundations & IAM Setup",
+        "Editable agenda bullet 2: Live S3 + CloudFront Deployment",
+        "Editable agenda bullet 3: Billing Alerts & Cleanup",
+      ],
+      registrationUrl: "#register-placeholder",
+      imageUrl: "/assets/placeholders/event-workshop.jpg",
+      capacityLabel: "Open Registration (Placeholder)",
+      featured: true,
+    },
+    {
+      id: "evt-placeholder-2",
+      title: "[Upcoming Study Jam — Editable in Admin]",
+      status: "upcoming",
+      category: "Study Jam",
+      date: "TBD — Update via /admin",
+      time: "11:00 AM – 1:00 PM IST",
+      venue: "[Seminar Hall / Online — Editable Placeholder]",
+      description:
+        "Placeholder peer certification cohort kickoff covering core AWS services, shared responsibility model, and interactive quiz walkthroughs.",
+      highlights: [
+        "Structured 4-week study roadmap",
+        "Peer-led architecture review",
+        "Practice assessment walkthrough",
+      ],
+      registrationUrl: "#register-placeholder",
+      imageUrl: "/assets/hero-cloud.jpg",
+      capacityLabel: "Cohort Open (Placeholder)",
+      featured: true,
+    },
+    {
+      id: "evt-placeholder-3",
+      title: "[Past Cloud & AI Hackathon — Editable in Admin]",
+      status: "past",
+      category: "Hackathon",
+      date: "Previous Semester (Placeholder)",
+      time: "Completed Session",
+      venue: "[RBU Campus Venue — Editable Placeholder]",
+      description:
+        "Placeholder archive entry for a completed campus buildathon. Use the Admin Panel to document past workshops, attendance recaps, and resource links.",
+      highlights: [
+        "Recap summary editable in Admin",
+        "Slide deck & GitHub starter template links",
+      ],
+      registrationUrl: "",
+      imageUrl: "/assets/placeholders/event-hackathon.jpg",
+      capacityLabel: "Completed",
+      featured: false,
+    },
+  ],
+  announcements: [
+    {
+      id: "ann-placeholder-1",
+      title: "[Pinned Announcement — Replace with Official Launch Notice]",
+      category: "General",
+      pinned: true,
+      date: "Current Cohort (Placeholder)",
+      summary:
+        "Welcome to the AWS Student Builder Group at Ramdeobaba University, Nagpur. Admins can update, pin, or publish new notices anytime via /admin.",
+      body: "This is a placeholder pinned announcement. Authorized admins can sign in at /admin to publish real semester schedules, recruitment windows, and study jam links.",
+    },
+    {
+      id: "ann-placeholder-2",
+      title: "[Core Team / Volunteer Call — Editable Placeholder]",
+      category: "Recruitment",
+      pinned: false,
+      date: "Upcoming Window (Placeholder)",
+      summary:
+        "Placeholder notice for student builder applications across technical, community, and design tracks.",
+      body: "Update this announcement from the Admin Dashboard once application dates and registration forms are finalized.",
+    },
+  ],
+  speakers: [
+    {
+      id: "spk-placeholder-1",
+      name: "[Speaker Name — Editable Placeholder]",
+      role: "[Role / AWS Community Title — Placeholder]",
+      organization: "[Organization / Company — Placeholder]",
+      bio: "Editable speaker bio placeholder. Add verified speaker background, cloud specialization, and community contributions via the Admin Dashboard.",
+      expertise: ["Serverless Architecture", "AWS Cloud Foundations", "DevOps"],
+      sessionTitle: "[Session Title — Editable in Admin]",
+      sessionDetails:
+        "Placeholder session abstract describing architecture walkthroughs and live demos for RBU Nagpur students.",
+      imageUrl: "/assets/placeholders/avatar-member.jpg",
+      socials: {
+        linkedin: "",
+        github: "",
+        twitter: "",
+        website: "",
+      },
+    },
+    {
+      id: "spk-placeholder-2",
+      name: "[Guest Mentor Name — Editable Placeholder]",
+      role: "[Cloud / GenAI Specialist — Placeholder]",
+      organization: "[Organization — Placeholder]",
+      bio: "Editable guest speaker profile placeholder ready to be updated with real mentor details and session links.",
+      expertise: ["Amazon Bedrock", "Generative AI", "Containers"],
+      sessionTitle: "[GenAI Workshop Topic — Editable in Admin]",
+      sessionDetails:
+        "Placeholder hands-on session covering Retrieval-Augmented Generation and safe AI engineering on AWS.",
+      imageUrl: "/assets/placeholders/avatar-member.jpg",
+      socials: {
+        linkedin: "",
+        github: "",
+        twitter: "",
+        website: "",
+      },
+    },
+  ],
+  team: [
+    {
+      id: "team-faculty-1",
+      section: "faculty",
+      name: "[Faculty Advisor Name — Placeholder]",
+      role: "Faculty Mentor (Placeholder)",
+      department: "School of Computer Science & Engineering, RBU",
+      yearOrDesignation: "[Designation — Editable]",
+      bio: "Placeholder faculty profile supporting campus cloud initiatives, laboratory access, and academic alignment at Ramdeobaba University, Nagpur.",
+      imageUrl: "/assets/placeholders/avatar-member.jpg",
+      socials: {
+        linkedin: "",
+        email: "",
+      },
+    },
+    {
+      id: "team-member-1",
+      section: "member",
+      name: "[Student Lead Name — Placeholder]",
+      role: "Builder Group Captain / Lead (Placeholder)",
+      department: "[Department / Branch — Editable]",
+      yearOrDesignation: "[Academic Year — Editable]",
+      bio: "Placeholder core lead profile coordinating workshops, certification study jams, and chapter operations.",
+      imageUrl: "/assets/placeholders/avatar-member.jpg",
+      socials: {
+        linkedin: "",
+        github: "",
+      },
+    },
+    {
+      id: "team-member-2",
+      section: "member",
+      name: "[Technical Lead Name — Placeholder]",
+      role: "Cloud & Serverless Lead (Placeholder)",
+      department: "[Department / Branch — Editable]",
+      yearOrDesignation: "[Academic Year — Editable]",
+      bio: "Placeholder technical lead profile managing hands-on lab templates, IaC starter kits, and demo architectures.",
+      imageUrl: "/assets/placeholders/avatar-member.jpg",
+      socials: {
+        linkedin: "",
+        github: "",
+      },
+    },
+    {
+      id: "team-community-1",
+      section: "community",
+      name: "[Community Builder / Volunteer — Placeholder]",
+      role: "Active Community Builder (Placeholder)",
+      department: "[Department / Branch — Editable]",
+      yearOrDesignation: "[Academic Year — Editable]",
+      bio: "Placeholder community member profile representing active student builders, workshop volunteers, and study jam peers.",
+      imageUrl: "/assets/placeholders/avatar-member.jpg",
+      socials: {
+        linkedin: "",
+        github: "",
+      },
+    },
+  ],
+  collaborators: [
+    {
+      id: "collab-placeholder-1",
+      name: "[Partner Organization — Placeholder]",
+      tier: "Industry Partner",
+      description:
+        "Placeholder collaborator card. Replace with verified sponsor, mentor network, or industry partner details in /admin.",
+      websiteUrl: "",
+      logoUrl: "/assets/placeholders/partner-emblem.jpg",
+    },
+    {
+      id: "collab-placeholder-2",
+      name: "[Campus / Tech Community — Placeholder]",
+      tier: "Community Partner",
+      description:
+        "Placeholder community partner profile for co-hosted workshops, regional AWS user groups, or student tech chapters.",
+      websiteUrl: "",
+      logoUrl: "/assets/placeholders/partner-emblem.jpg",
+    },
+  ],
+  collaboratorInquiries: [],
+  contactMessages: [],
+  media: [
+    {
+      id: "media-default-hero",
+      filename: "hero-cloud.jpg",
+      url: "/assets/hero-cloud.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 614345,
+      uploadedAt: "2026-12-18T00:00:00.000Z",
+      uploadedBy: "system-seed",
+    },
+    {
+      id: "media-placeholder-workshop",
+      filename: "event-workshop.jpg",
+      url: "/assets/placeholders/event-workshop.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 618911,
+      uploadedAt: "2026-12-18T00:00:00.000Z",
+      uploadedBy: "system-seed",
+    },
+    {
+      id: "media-placeholder-hackathon",
+      filename: "event-hackathon.jpg",
+      url: "/assets/placeholders/event-hackathon.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 617631,
+      uploadedAt: "2026-12-18T00:00:00.000Z",
+      uploadedBy: "system-seed",
+    },
+    {
+      id: "media-placeholder-avatar",
+      filename: "avatar-member.jpg",
+      url: "/assets/placeholders/avatar-member.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 485686,
+      uploadedAt: "2026-12-18T00:00:00.000Z",
+      uploadedBy: "system-seed",
+    },
+    {
+      id: "media-placeholder-partner",
+      filename: "partner-emblem.jpg",
+      url: "/assets/placeholders/partner-emblem.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 450110,
+      uploadedAt: "2026-12-18T00:00:00.000Z",
+      uploadedBy: "system-seed",
+    },
+  ],
+  memberUsers: [],
+};

@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    background-color: #030612;
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply relative rounded-2xl border border-white/[0.11] bg-navy-900/75 backdrop-blur-xl transition-all duration-300;
+    box-shadow:
+      0 20px 50px -15px rgba(2, 6, 23, 0.75),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .glass-card-hover {
+    @apply glass-card hover:-translate-y-1 hover:border-aws-blue/45 hover:bg-navy-850/85 hover:shadow-glow;
+  }
+
+  .btn-aws-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-aws-orange to-amber-400 px-5 py-3 font-display text-sm font-bold text-navy-950 shadow-glow-orange transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aws-blue disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-aws-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-3 font-display text-sm font-semibold text-white backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-aws-blue/60 hover:bg-aws-blue/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aws-blue disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .input-universe {
+    @apply w-full rounded-xl border border-white/15 bg-navy-950/85 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition-colors focus:border-aws-blue focus:outline-none focus:ring-1 focus:ring-aws-blue;
+  }
+
+  .label-universe {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300;
+  }
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #030612;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 153, 0, 0.5);
+}
