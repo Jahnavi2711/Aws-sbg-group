@@ -815,18 +815,30 @@ export function AdminDashboard() {
                 <span className="font-semibold text-white">Event Registrations Summary</span>
               </div>
               <span className="rounded-lg bg-aws-emerald/15 px-3 py-1 font-mono text-xs font-bold text-aws-emerald">
-                {(overview.memberUsers || []).reduce(
-                  (total, u) => total + (u.rsvpEventIds?.length || 0),
-                  0
-                )}{" "}
+                {(() => {
+                  const regs = overview.eventRegistrations || [];
+                  const legacyCount = (overview.memberUsers || []).reduce((acc, u) => {
+                    const missing = (u.rsvpEventIds || []).filter(
+                      (eid) => !regs.some((r) => r.eventId === eid && r.userId === u.id)
+                    );
+                    return acc + missing.length;
+                  }, 0);
+                  return regs.length + legacyCount;
+                })()}{" "}
                 total registrations across {overview.events.length} events
               </span>
             </div>
 
             {overview.events.map((evt) => {
-              const registeredUsers = (overview.memberUsers || []).filter((u) =>
-                u.rsvpEventIds.includes(evt.id)
+              const detailedRegs = (overview.eventRegistrations || []).filter(
+                (r) => r.eventId === evt.id
               );
+              const regUserIds = new Set(detailedRegs.map((r) => r.userId));
+              const legacyUsers = (overview.memberUsers || []).filter(
+                (u) => u.rsvpEventIds.includes(evt.id) && !regUserIds.has(u.id)
+              );
+              const totalRegistered = detailedRegs.length + legacyUsers.length;
+
               return (
                 <div key={evt.id} className="glass-card space-y-3 p-5">
                   <div className="flex items-start justify-between gap-4">
@@ -837,13 +849,13 @@ export function AdminDashboard() {
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
-                            registeredUsers.length > 0
+                            totalRegistered > 0
                               ? "bg-aws-emerald/20 text-aws-emerald"
                               : "bg-white/10 text-slate-400"
                           }`}
                         >
                           <Users className="h-3 w-3" />
-                          {registeredUsers.length} Registered
+                          {totalRegistered} Registered
                         </span>
                       </div>
                       <h3 className="mt-1 font-display text-lg font-bold text-white">{evt.title}</h3>
@@ -884,17 +896,61 @@ export function AdminDashboard() {
                     )}
                   </div>
 
-                  {/* Registered Users for this Event */}
+                  {/* Registered Users & Submitted Form Details */}
                   <div className="rounded-xl border border-white/10 bg-navy-950/60 p-3">
                     <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      Registered Students ({registeredUsers.length})
+                      Registered Students ({totalRegistered})
                     </p>
-                    {registeredUsers.length > 0 ? (
-                      <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto pr-1">
-                        {registeredUsers.map((u) => (
+                    {totalRegistered > 0 ? (
+                      <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
+                        {detailedRegs.map((reg) => (
                           <div
-                            key={`${evt.id}-${u.id}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs"
+                            key={reg.id}
+                            className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs"
+                          >
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-[10px] font-bold text-aws-orange">
+                                  {reg.id}
+                                </span>
+                                <span className="font-semibold text-white">{reg.fullName}</span>
+                                <span className="rounded bg-aws-blue/15 px-1.5 py-0.5 font-mono text-[10px] text-aws-blue">
+                                  {reg.experienceLevel}
+                                </span>
+                              </div>
+                              <p className="font-mono text-[11px] text-slate-300">
+                                {reg.email} • {reg.phone}
+                                {reg.rollNumber ? ` • Roll: ${reg.rollNumber}` : ""}
+                              </p>
+                              <p className="text-[11px] text-slate-400">
+                                {reg.department} • {reg.year} •{" "}
+                                {new Date(reg.createdAt).toLocaleString()}
+                              </p>
+                              {reg.notes && (
+                                <p className="mt-1 italic text-[11px] text-slate-300">
+                                  &ldquo;{reg.notes}&rdquo;
+                                </p>
+                              )}
+                            </div>
+                            {canEditCore && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.deleteAdminRegistration(reg.id);
+                                  await syncAll("Registration removed.");
+                                }}
+                                aria-label={`Remove registration ${reg.id}`}
+                                className="rounded-lg border border-red-500/30 p-1.5 text-red-400 hover:bg-red-500/15"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        {legacyUsers.map((u) => (
+                          <div
+                            key={`${evt.id}-legacy-${u.id}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs"
                           >
                             <span className="font-semibold text-white">{u.name}</span>
                             <span className="font-mono text-[11px] text-aws-orange">{u.email}</span>

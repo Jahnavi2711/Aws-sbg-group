@@ -1,24 +1,49 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Calendar, Check, Clock, ExternalLink, MapPin, Search, Users, X } from "lucide-react";
+import { Calendar, Check, CheckCircle2, Clock, ExternalLink, MapPin, Search, Ticket, Users, X } from "lucide-react";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
-import type { EventItem } from "../types/universe";
+import type { EventItem, EventRegistrationRecord } from "../types/universe";
 
 export function EventsPage() {
   useSeoTitle("Events", "Upcoming and past workshops, AWS certification study jams, and hackathons at Ramdeobaba University, Nagpur.");
-  const { data, loading, error, refreshUniverse, memberUser, toggleEventRsvp } = useUniverse();
+  const {
+    data,
+    loading,
+    error,
+    refreshUniverse,
+    memberUser,
+    myRegistrations,
+    registerForEvent,
+    cancelEventRegistration,
+  } = useUniverse();
 
   const [tab, setTab] = useState<"all" | "upcoming" | "past">("all");
   const [query, setQuery] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
-  const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
+  const [registerModalEvent, setRegisterModalEvent] = useState<EventItem | null>(null);
+  const [regFullName, setRegFullName] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [regDepartment, setRegDepartment] = useState("CSE");
+  const [regYear, setRegYear] = useState("2nd Year");
+  const [regRollNumber, setRegRollNumber] = useState("");
+  const [regExperienceLevel, setRegExperienceLevel] =
+    useState<"Beginner" | "Intermediate" | "Advanced">("Beginner");
+  const [regNotes, setRegNotes] = useState("");
+  const [regAgreed, setRegAgreed] = useState(false);
+  const [regSubmitting, setRegSubmitting] = useState(false);
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regSuccess, setRegSuccess] = useState<EventRegistrationRecord | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedEvent(null);
+      if (e.key === "Escape") {
+        setSelectedEvent(null);
+        setRegisterModalEvent(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -39,18 +64,74 @@ export function EventsPage() {
     return matchTab && matchQuery;
   });
 
-  const handleRsvp = async (eventId: string) => {
-    setRsvpBusyId(eventId);
+  const openRegistrationModal = (evt: EventItem) => {
+    setSelectedEvent(null);
+    setRegError(null);
+    setRegSuccess(null);
+    setConfirmCancel(false);
+    setRegFullName(memberUser?.name || "");
+    setRegPhone("");
+    setRegDepartment(memberUser?.department || "CSE");
+    setRegYear(memberUser?.year || "2nd Year");
+    setRegRollNumber("");
+    setRegExperienceLevel("Beginner");
+    setRegNotes("");
+    setRegAgreed(false);
+    setRegisterModalEvent(evt);
+  };
+
+  const handleSubmitRegistration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!registerModalEvent) return;
+    setRegError(null);
+    setRegSubmitting(true);
     try {
-      await toggleEventRsvp(eventId);
+      const created = await registerForEvent(registerModalEvent.id, {
+        fullName: regFullName,
+        phone: regPhone,
+        department: regDepartment,
+        year: regYear,
+        rollNumber: regRollNumber || undefined,
+        experienceLevel: regExperienceLevel,
+        notes: regNotes || undefined,
+        agreedToGuidelines: regAgreed,
+      });
+      setRegSuccess(created);
+    } catch (err) {
+      setRegError(err instanceof Error ? err.message : "Could not complete registration.");
     } finally {
-      setRsvpBusyId(null);
+      setRegSubmitting(false);
+    }
+  };
+
+  const handleCancelConfirmed = async () => {
+    if (!registerModalEvent) return;
+    setRegError(null);
+    setRegSubmitting(true);
+    try {
+      await cancelEventRegistration(registerModalEvent.id);
+      setRegSuccess(null);
+      setConfirmCancel(false);
+      setRegisterModalEvent(null);
+    } catch (err) {
+      setRegError(err instanceof Error ? err.message : "Could not cancel registration.");
+    } finally {
+      setRegSubmitting(false);
     }
   };
 
   const modalEvent = selectedEvent
     ? data.events.find((e) => e.id === selectedEvent.id) ?? selectedEvent
     : null;
+  const activeRegEvent = registerModalEvent
+    ? data.events.find((e) => e.id === registerModalEvent.id) ?? registerModalEvent
+    : null;
+  const existingRegistration = activeRegEvent
+    ? myRegistrations.find((r) => r.eventId === activeRegEvent.id) || regSuccess
+    : null;
+  const isActiveEventRegistered = Boolean(
+    activeRegEvent && memberUser?.rsvpEventIds.includes(activeRegEvent.id)
+  );
 
   return (
     <div>
@@ -207,23 +288,20 @@ export function EventsPage() {
                         (memberUser ? (
                           <button
                             type="button"
-                            disabled={rsvpBusyId === evt.id}
-                            onClick={() => void handleRsvp(evt.id)}
+                            onClick={() => openRegistrationModal(evt)}
                             className={
                               isRsvped
-                                ? "inline-flex items-center gap-1.5 rounded-xl border border-aws-emerald/50 bg-aws-emerald/15 px-3.5 py-2 font-display text-xs font-bold text-aws-emerald"
+                                ? "inline-flex items-center gap-1.5 rounded-xl border border-aws-emerald/50 bg-aws-emerald/15 px-3.5 py-2 font-display text-xs font-bold text-aws-emerald transition hover:bg-aws-emerald/25"
                                 : "btn-aws-primary px-3.5 py-2 text-xs"
                             }
                           >
                             {isRsvped ? (
                               <>
                                 <Check className="h-3.5 w-3.5" />
-                                Registered
+                                Registered • View Pass
                               </>
-                            ) : rsvpBusyId === evt.id ? (
-                              "Registering..."
                             ) : (
-                              "Register"
+                              "Register Now"
                             )}
                           </button>
                         ) : (
@@ -333,23 +411,20 @@ export function EventsPage() {
                 (memberUser ? (
                   <button
                     type="button"
-                    disabled={rsvpBusyId === modalEvent.id}
-                    onClick={() => void handleRsvp(modalEvent.id)}
+                    onClick={() => openRegistrationModal(modalEvent)}
                     className={
                       memberUser.rsvpEventIds.includes(modalEvent.id)
-                        ? "inline-flex items-center gap-1.5 rounded-xl border border-aws-emerald/50 bg-aws-emerald/15 px-4 py-2 font-display text-xs font-bold text-aws-emerald"
+                        ? "inline-flex items-center gap-1.5 rounded-xl border border-aws-emerald/50 bg-aws-emerald/15 px-4 py-2 font-display text-xs font-bold text-aws-emerald transition hover:bg-aws-emerald/25"
                         : "btn-aws-primary"
                     }
                   >
                     {memberUser.rsvpEventIds.includes(modalEvent.id) ? (
                       <>
                         <Check className="h-4 w-4" />
-                        Registered
+                        Registered • View Pass
                       </>
-                    ) : rsvpBusyId === modalEvent.id ? (
-                      "Registering..."
                     ) : (
-                      "Register"
+                      "Register Now"
                     )}
                   </button>
                 ) : (
@@ -378,6 +453,324 @@ export function EventsPage() {
             </div>
           </div>
         </div>,
+          document.body
+        )}
+
+      {/* Proper Event Registration Form / Pass Modal */}
+      {activeRegEvent &&
+        memberUser &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-reg-modal-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setRegisterModalEvent(null);
+            }}
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          >
+            <div className="glass-card relative max-h-[92vh] w-full max-w-xl overflow-y-auto border-aws-orange/45 p-6 text-slate-100 sm:p-8">
+              <button
+                type="button"
+                onClick={() => setRegisterModalEvent(null)}
+                aria-label="Close registration modal"
+                className="absolute right-4 top-4 rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-300 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <span className="font-mono text-xs uppercase tracking-wider text-aws-orange">
+                {activeRegEvent.category} • {activeRegEvent.date}
+              </span>
+              <h2 id="event-reg-modal-title" className="mt-1 font-display text-2xl font-bold text-white">
+                {isActiveEventRegistered || regSuccess
+                  ? "Event Registration Pass"
+                  : `Register: ${activeRegEvent.title}`}
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                {activeRegEvent.venue} • {activeRegEvent.time} •{" "}
+                <span className="text-aws-emerald">
+                  {activeRegEvent.registeredCount ?? 0} already registered
+                </span>
+              </p>
+
+              {regError && (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200"
+                >
+                  {regError}
+                </div>
+              )}
+
+              {isActiveEventRegistered || regSuccess ? (
+                <div className="mt-5 space-y-4">
+                  <div className="rounded-2xl border border-aws-emerald/45 bg-aws-emerald/10 p-5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-aws-emerald/20 text-aws-emerald">
+                        <CheckCircle2 className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <p className="font-mono text-xs font-semibold uppercase text-aws-emerald">
+                          Confirmed Registration
+                        </p>
+                        <h3 className="font-display text-lg font-bold text-white">
+                          {activeRegEvent.title}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <dl className="mt-4 grid gap-2.5 border-t border-white/10 pt-4 text-xs sm:grid-cols-2">
+                      <div>
+                        <dt className="text-slate-400">Registration ID</dt>
+                        <dd className="mt-0.5 inline-flex items-center gap-1.5 font-mono font-bold text-aws-orange">
+                          <Ticket className="h-3.5 w-3.5" />
+                          {existingRegistration?.id || "REGISTERED"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Attendee</dt>
+                        <dd className="mt-0.5 font-semibold text-white">
+                          {existingRegistration?.fullName || memberUser.name}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Email</dt>
+                        <dd className="mt-0.5 font-mono text-slate-200">
+                          {existingRegistration?.email || memberUser.email}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-400">Branch &amp; Year</dt>
+                        <dd className="mt-0.5 text-slate-200">
+                          {existingRegistration?.department || memberUser.department} •{" "}
+                          {existingRegistration?.year || memberUser.year}
+                        </dd>
+                      </div>
+                      {existingRegistration?.phone && (
+                        <div>
+                          <dt className="text-slate-400">Phone</dt>
+                          <dd className="mt-0.5 font-mono text-slate-200">
+                            {existingRegistration.phone}
+                          </dd>
+                        </div>
+                      )}
+                      {existingRegistration?.experienceLevel && (
+                        <div>
+                          <dt className="text-slate-400">AWS Track Level</dt>
+                          <dd className="mt-0.5 font-semibold text-aws-blue">
+                            {existingRegistration.experienceLevel}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+
+                  {!confirmCancel ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmCancel(true)}
+                        className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20"
+                      >
+                        Cancel Registration
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRegisterModalEvent(null)}
+                        className="btn-aws-primary"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4">
+                      <p className="text-xs text-red-200">
+                        Are you sure you want to cancel your registration for{" "}
+                        <strong>{activeRegEvent.title}</strong>?
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={regSubmitting}
+                          onClick={() => void handleCancelConfirmed()}
+                          className="rounded-lg bg-red-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-60"
+                        >
+                          {regSubmitting ? "Cancelling..." : "Yes, Cancel My Seat"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancel(false)}
+                          className="btn-aws-secondary px-3.5 py-2 text-xs"
+                        >
+                          Keep Registration
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitRegistration} className="mt-5 space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="reg-fullname" className="label-universe">
+                        Full Name *
+                      </label>
+                      <input
+                        id="reg-fullname"
+                        type="text"
+                        required
+                        minLength={2}
+                        value={regFullName}
+                        onChange={(e) => setRegFullName(e.target.value)}
+                        className="input-universe"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="reg-email" className="label-universe">
+                        Student Email
+                      </label>
+                      <input
+                        id="reg-email"
+                        type="email"
+                        readOnly
+                        value={memberUser.email}
+                        className="input-universe cursor-not-allowed opacity-75"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="reg-phone" className="label-universe">
+                        Phone / WhatsApp Number *
+                      </label>
+                      <input
+                        id="reg-phone"
+                        type="tel"
+                        required
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        placeholder="e.g. 9876543210"
+                        className="input-universe"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="reg-roll" className="label-universe">
+                        Roll No. / College PRN
+                      </label>
+                      <input
+                        id="reg-roll"
+                        type="text"
+                        value={regRollNumber}
+                        onChange={(e) => setRegRollNumber(e.target.value)}
+                        placeholder="e.g. RBU23CSE045"
+                        className="input-universe"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="reg-dept" className="label-universe">
+                        Department / Branch *
+                      </label>
+                      <select
+                        id="reg-dept"
+                        value={regDepartment}
+                        onChange={(e) => setRegDepartment(e.target.value)}
+                        className="input-universe"
+                      >
+                        <option value="CSE">CSE</option>
+                        <option value="IT">IT</option>
+                        <option value="AIML / Data Science">AIML / Data Science</option>
+                        <option value="ECE / ENTC">ECE / ENTC</option>
+                        <option value="Mechanical / Civil / Other">Mechanical / Civil / Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="reg-year" className="label-universe">
+                        Academic Year *
+                      </label>
+                      <select
+                        id="reg-year"
+                        value={regYear}
+                        onChange={(e) => setRegYear(e.target.value)}
+                        className="input-universe"
+                      >
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                        <option value="Faculty / Mentor">Faculty / Mentor</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="label-universe">AWS / Cloud Experience Level *</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(["Beginner", "Intermediate", "Advanced"] as const).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setRegExperienceLevel(lvl)}
+                          className={`rounded-xl border px-3 py-2 font-mono text-xs font-semibold transition ${
+                            regExperienceLevel === lvl
+                              ? "border-aws-orange bg-aws-orange/20 text-white"
+                              : "border-white/15 bg-navy-950/60 text-slate-300 hover:border-aws-blue"
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="reg-notes" className="label-universe">
+                      What topics or questions do you hope to cover? (Optional)
+                    </label>
+                    <textarea
+                      id="reg-notes"
+                      rows={2}
+                      value={regNotes}
+                      onChange={(e) => setRegNotes(e.target.value)}
+                      placeholder="e.g. Hands-on Lambda lab, AWS Free Tier setup..."
+                      className="input-universe"
+                    />
+                  </div>
+
+                  <label className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-navy-950/60 p-3 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={regAgreed}
+                      onChange={(e) => setRegAgreed(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-aws-orange"
+                    />
+                    <span>
+                      I confirm my attendance for this AWS Student Builder Group session at
+                      Ramdeobaba University and agree to follow campus community guidelines.
+                    </span>
+                  </label>
+
+                  <div className="flex flex-wrap justify-end gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setRegisterModalEvent(null)}
+                      className="btn-aws-secondary"
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" disabled={regSubmitting} className="btn-aws-primary">
+                      {regSubmitting ? "Submitting Registration..." : "Confirm & Submit Registration"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>,
           document.body
         )}
     </div>

@@ -1,6 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "../lib/api";
-import type { MemberUser, PublicUniverseData, SessionUser } from "../types/universe";
+import type {
+  EventRegistrationRecord,
+  MemberUser,
+  PublicUniverseData,
+  SessionUser,
+} from "../types/universe";
+
+interface EventRegistrationPayload {
+  fullName: string;
+  phone: string;
+  department: string;
+  year: string;
+  rollNumber?: string;
+  experienceLevel: "Beginner" | "Intermediate" | "Advanced";
+  notes?: string;
+  agreedToGuidelines: boolean;
+}
 
 interface UniverseContextValue {
   data: PublicUniverseData | null;
@@ -13,9 +29,13 @@ interface UniverseContextValue {
   refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
   memberUser: MemberUser | null;
+  myRegistrations: EventRegistrationRecord[];
   memberAuthChecked: boolean;
   setMemberUser: React.Dispatch<React.SetStateAction<MemberUser | null>>;
+  refreshMemberSession: () => Promise<void>;
   logoutMember: () => Promise<void>;
+  registerForEvent: (eventId: string, payload: EventRegistrationPayload) => Promise<EventRegistrationRecord>;
+  cancelEventRegistration: (eventId: string) => Promise<void>;
   toggleEventRsvp: (eventId: string) => Promise<void>;
 }
 
@@ -28,6 +48,7 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [memberUser, setMemberUser] = useState<MemberUser | null>(null);
+  const [myRegistrations, setMyRegistrations] = useState<EventRegistrationRecord[]>([]);
   const [memberAuthChecked, setMemberAuthChecked] = useState(false);
 
   const refreshUniverse = useCallback(async () => {
@@ -57,8 +78,10 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.getMemberSession();
       setMemberUser(res.authenticated ? res.user : null);
+      setMyRegistrations(res.authenticated && res.registrations ? res.registrations : []);
     } catch {
       setMemberUser(null);
+      setMyRegistrations([]);
     } finally {
       setMemberAuthChecked(true);
     }
@@ -72,7 +95,29 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
   const logoutMember = useCallback(async () => {
     await api.logoutMember();
     setMemberUser(null);
+    setMyRegistrations([]);
   }, []);
+
+  const registerForEvent = useCallback(
+    async (eventId: string, payload: EventRegistrationPayload) => {
+      const res = await api.registerForEvent(eventId, payload);
+      setMemberUser(res.user);
+      setMyRegistrations(res.registrations || []);
+      await refreshUniverse();
+      return res.registration;
+    },
+    [refreshUniverse]
+  );
+
+  const cancelEventRegistration = useCallback(
+    async (eventId: string) => {
+      const res = await api.cancelEventRegistration(eventId);
+      setMemberUser(res.user);
+      setMyRegistrations(res.registrations || []);
+      await refreshUniverse();
+    },
+    [refreshUniverse]
+  );
 
   const toggleEventRsvp = useCallback(
     async (eventId: string) => {
@@ -102,9 +147,13 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
         refreshSession,
         logout,
         memberUser,
+        myRegistrations,
         memberAuthChecked,
         setMemberUser,
+        refreshMemberSession,
         logoutMember,
+        registerForEvent,
+        cancelEventRegistration,
         toggleEventRsvp,
       }}
     >

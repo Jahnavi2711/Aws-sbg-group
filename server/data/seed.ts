@@ -282,4 +282,5 @@ export const DEFAULT_UNIVERSE_DB: UniverseDatabase = {
     },
   ],
   memberUsers: [],
+  eventRegistrations: [],
 };

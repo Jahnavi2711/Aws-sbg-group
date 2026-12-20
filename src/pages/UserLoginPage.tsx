@@ -12,8 +12,16 @@ export function UserLoginPage() {
     "Sign in or register as a student builder with AWS Student Builder Group at Ramdeobaba University, Nagpur."
   );
 
-  const { data, memberUser, memberAuthChecked, setMemberUser, logoutMember, toggleEventRsvp } =
-    useUniverse();
+  const {
+    data,
+    memberUser,
+    myRegistrations,
+    memberAuthChecked,
+    setMemberUser,
+    refreshMemberSession,
+    logoutMember,
+    cancelEventRegistration,
+  } = useUniverse();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const nextPath = searchParams.get("next");
@@ -37,6 +45,7 @@ export function UserLoginPage() {
           ? await api.registerMember({ name, email, department, year, password })
           : await api.loginMember(email, password);
       setMemberUser(res.user);
+      await refreshMemberSession();
       setPassword("");
       if (nextPath && nextPath.startsWith("/")) {
         navigate(nextPath, { replace: true });
@@ -132,28 +141,46 @@ export function UserLoginPage() {
                 ) : (
                   (data?.events || [])
                     .filter((e) => memberUser.rsvpEventIds.includes(e.id))
-                    .map((evt) => (
-                      <div
-                        key={evt.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-navy-950/70 p-4"
-                      >
-                        <div>
-                          <span className="font-mono text-[11px] text-aws-blue">
-                            {evt.category} • {evt.date}
-                          </span>
-                          <h3 className="font-display text-base font-bold text-white">
-                            {evt.title}
-                          </h3>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void toggleEventRsvp(evt.id)}
-                          className="rounded-lg border border-white/15 px-3 py-1.5 font-mono text-xs text-slate-300 hover:border-red-400 hover:text-red-300"
+                    .map((evt) => {
+                      const reg = myRegistrations.find((r) => r.eventId === evt.id);
+                      return (
+                        <div
+                          key={evt.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-navy-950/70 p-4"
                         >
-                          Cancel Registration
-                        </button>
-                      </div>
-                    ))
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-[11px] text-aws-blue">
+                                {evt.category} • {evt.date}
+                              </span>
+                              {reg && (
+                                <span className="rounded bg-aws-orange/15 px-2 py-0.5 font-mono text-[10px] font-bold text-aws-orange">
+                                  {reg.id} • {reg.experienceLevel}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="font-display text-base font-bold text-white">
+                              {evt.title}
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Cancel your registration for "${evt.title}"?`
+                                )
+                              ) {
+                                void cancelEventRegistration(evt.id);
+                              }
+                            }}
+                            className="rounded-lg border border-white/15 px-3 py-1.5 font-mono text-xs text-slate-300 hover:border-red-400 hover:text-red-300"
+                          >
+                            Cancel Registration
+                          </button>
+                        </div>
+                      );
+                    })
                 )}
               </div>
             </div>

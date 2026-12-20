@@ -152,6 +152,21 @@ export interface MediaItem {
   uploadedBy: string;
 }
 
+export interface EventRegistrationRecord {
+  id: string;
+  eventId: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  department: string;
+  year: string;
+  phone: string;
+  rollNumber?: string;
+  experienceLevel: "Beginner" | "Intermediate" | "Advanced";
+  notes?: string;
+  createdAt: string;
+}
+
 export interface UniverseDatabase {
   homepage: HomepageContent;
   about: AboutContent;
@@ -164,4 +179,5 @@ export interface UniverseDatabase {
   contactMessages: ContactMessage[];
   media: MediaItem[];
   memberUsers?: MemberUserRecord[];
+  eventRegistrations?: EventRegistrationRecord[];
 }

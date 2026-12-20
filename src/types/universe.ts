@@ -160,8 +160,24 @@ export interface PublicUniverseData {
   media: MediaItem[];
 }
 
+export interface EventRegistrationRecord {
+  id: string;
+  eventId: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  department: string;
+  year: string;
+  phone: string;
+  rollNumber?: string;
+  experienceLevel: "Beginner" | "Intermediate" | "Advanced";
+  notes?: string;
+  createdAt: string;
+}
+
 export interface AdminOverviewData extends PublicUniverseData {
   collaboratorInquiries: CollaboratorInquiry[];
   contactMessages: ContactMessage[];
   memberUsers: MemberUser[];
+  eventRegistrations: EventRegistrationRecord[];
 }

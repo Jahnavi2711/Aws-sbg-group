@@ -6,6 +6,7 @@ import type {
   CollaboratorItem,
   ContactMessage,
   EventItem,
+  EventRegistrationRecord,
   HomepageContent,
   MediaItem,
   MemberUser,
@@ -62,9 +63,13 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // Student / Community User Auth
+  // Student / Community User Auth & Event Registration
   getMemberSession: () =>
-    request<{ authenticated: boolean; user: MemberUser | null }>("/api/users/me"),
+    request<{
+      authenticated: boolean;
+      user: MemberUser | null;
+      registrations?: EventRegistrationRecord[];
+    }>("/api/users/me"),
   registerMember: (payload: {
     name: string;
     email: string;
@@ -72,16 +77,56 @@ export const api = {
     year: string;
     password: string;
   }) =>
-    request<{ authenticated: boolean; user: MemberUser }>("/api/users/register", {
+    request<{
+      authenticated: boolean;
+      user: MemberUser;
+      registrations?: EventRegistrationRecord[];
+    }>("/api/users/register", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
   loginMember: (email: string, password: string) =>
-    request<{ authenticated: boolean; user: MemberUser }>("/api/users/login", {
+    request<{
+      authenticated: boolean;
+      user: MemberUser;
+      registrations?: EventRegistrationRecord[];
+    }>("/api/users/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
   logoutMember: () => request<{ ok: boolean }>("/api/users/logout", { method: "POST" }),
+  registerForEvent: (
+    eventId: string,
+    payload: {
+      fullName: string;
+      phone: string;
+      department: string;
+      year: string;
+      rollNumber?: string;
+      experienceLevel: "Beginner" | "Intermediate" | "Advanced";
+      notes?: string;
+      agreedToGuidelines: boolean;
+    }
+  ) =>
+    request<{
+      ok: boolean;
+      registration: EventRegistrationRecord;
+      user: MemberUser;
+      registrations: EventRegistrationRecord[];
+    }>(`/api/events/${eventId}/register`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  cancelEventRegistration: (eventId: string) =>
+    request<{
+      ok: boolean;
+      user: MemberUser;
+      registrations: EventRegistrationRecord[];
+    }>(`/api/events/${eventId}/register`, {
+      method: "DELETE",
+    }),
+  deleteAdminRegistration: (regId: string) =>
+    request<{ ok: boolean }>(`/api/admin/registrations/${regId}`, { method: "DELETE" }),
   toggleEventRsvp: (eventId: string) =>
     request<{ ok: boolean; user: MemberUser }>(`/api/users/rsvp/${eventId}`, {
       method: "POST",

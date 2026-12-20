@@ -31,6 +31,7 @@ import type {
   AnnouncementItem,
   CollaboratorItem,
   EventItem,
+  EventRegistrationRecord,
   MemberUser,
   MemberUserRecord,
   SpeakerItem,
@@ -127,16 +128,29 @@ app.get("/api/universe", async (_req, res, next) => {
   try {
     const db = await readDatabase();
     const members = db.memberUsers || [];
+    const registrations = db.eventRegistrations || [];
     const enrichedEvents = db.events.map((evt) => {
-      const registered = members.filter((u) => (u.rsvpEventIds || []).includes(evt.id));
-      return {
-        ...evt,
-        registeredCount: registered.length,
-        registeredAttendees: registered.map((u) => ({
+      const eventRegs = registrations.filter((r) => r.eventId === evt.id);
+      const regUserIds = new Set(eventRegs.map((r) => r.userId));
+      const legacyMembers = members.filter(
+        (u) => (u.rsvpEventIds || []).includes(evt.id) && !regUserIds.has(u.id)
+      );
+      const combinedAttendees = [
+        ...eventRegs.map((r) => ({
+          name: r.fullName,
+          department: r.department,
+          year: r.year,
+        })),
+        ...legacyMembers.map((u) => ({
           name: u.name,
           department: u.department,
           year: u.year,
         })),
+      ];
+      return {
+        ...evt,
+        registeredCount: combinedAttendees.length,
+        registeredAttendees: combinedAttendees,
       };
     });
     res.json({
@@ -240,22 +254,33 @@ function sanitizeMember(u: MemberUserRecord): MemberUser {
   return safe;
 }
 
+function getMemberRegistrations(
+  db: Awaited<ReturnType<typeof readDatabase>>,
+  userId: string
+): EventRegistrationRecord[] {
+  return (db.eventRegistrations || []).filter((r) => r.userId === userId);
+}
+
 app.get("/api/users/me", async (req, res, next) => {
   try {
     const token = req.cookies?.aws_sbg_user_session;
     const session = verifyUserSessionToken(token);
     if (!session) {
-      res.status(401).json({ authenticated: false, user: null });
+      res.status(401).json({ authenticated: false, user: null, registrations: [] });
       return;
     }
     const db = await readDatabase();
     const found = (db.memberUsers || []).find((u) => u.id === session.userId);
     if (!found) {
       clearUserSessionCookie(res);
-      res.status(401).json({ authenticated: false, user: null });
+      res.status(401).json({ authenticated: false, user: null, registrations: [] });
       return;
     }
-    res.json({ authenticated: true, user: sanitizeMember(found) });
+    res.json({
+      authenticated: true,
+      user: sanitizeMember(found),
+      registrations: getMemberRegistrations(db, found.id),
+    });
   } catch (err) {
     next(err);
   }
@@ -302,7 +327,7 @@ app.post("/api/users/register", rateLimit(10, 60_000), async (req, res, next) =>
     }
 
     setUserSessionCookie(res, result.user);
-    res.status(201).json({ authenticated: true, user: result.user });
+    res.status(201).json({ authenticated: true, user: result.user, registrations: [] });
   } catch (err) {
     next(err);
   }
@@ -326,7 +351,11 @@ app.post("/api/users/login", rateLimit(12, 60_000), async (req, res, next) => {
 
     const safeUser = sanitizeMember(found);
     setUserSessionCookie(res, safeUser);
-    res.json({ authenticated: true, user: safeUser });
+    res.json({
+      authenticated: true,
+      user: safeUser,
+      registrations: getMemberRegistrations(db, found.id),
+    });
   } catch (err) {
     next(err);
   }
@@ -335,6 +364,137 @@ app.post("/api/users/login", rateLimit(12, 60_000), async (req, res, next) => {
 app.post("/api/users/logout", (_req, res) => {
   clearUserSessionCookie(res);
   res.json({ ok: true });
+});
+
+// Proper Event Registration Workflow (Form Submission + Cancellation)
+app.post("/api/events/:eventId/register", requireMemberAuth, async (req: MemberRequest, res, next) => {
+  try {
+    const eventId = String(req.params.eventId);
+    const userId = req.memberSession!.userId;
+
+    const fullName = String(req.body?.fullName || "").trim();
+    const phone = String(req.body?.phone || "").trim();
+    const phoneDigits = phone.replace(/\D/g, "");
+    const department = String(req.body?.department || "").trim();
+    const year = String(req.body?.year || "").trim();
+    const rollNumber = String(req.body?.rollNumber || "").trim();
+    const experienceLevel = String(req.body?.experienceLevel || "Beginner").trim();
+    const notes = String(req.body?.notes || "").trim();
+    const agreedToGuidelines = Boolean(req.body?.agreedToGuidelines);
+
+    const allowedLevels = ["Beginner", "Intermediate", "Advanced"];
+    if (fullName.length < 2) {
+      res.status(400).json({ error: "Please enter your full name." });
+      return;
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      res.status(400).json({ error: "Please enter a valid 10-digit mobile / WhatsApp number." });
+      return;
+    }
+    if (!department || !year) {
+      res.status(400).json({ error: "Department and academic year are required." });
+      return;
+    }
+    if (!allowedLevels.includes(experienceLevel)) {
+      res.status(400).json({ error: "Please select a valid experience level." });
+      return;
+    }
+    if (!agreedToGuidelines) {
+      res.status(400).json({ error: "Please confirm your attendance before submitting registration." });
+      return;
+    }
+
+    const result = await mutateDatabase((db) => {
+      const evt = db.events.find((e) => e.id === eventId);
+      if (!evt) return { status: 404 as const, error: "Event not found." };
+      if (evt.status !== "upcoming") {
+        return { status: 400 as const, error: "Registration is closed for past events." };
+      }
+
+      const member = (db.memberUsers || []).find((u) => u.id === userId);
+      if (!member) return { status: 404 as const, error: "Member account not found." };
+
+      if (!db.eventRegistrations) db.eventRegistrations = [];
+      const alreadyExists = db.eventRegistrations.some(
+        (r) => r.eventId === eventId && r.userId === userId
+      );
+      if (alreadyExists) {
+        return { status: 409 as const, error: "You are already registered for this event." };
+      }
+
+      const record: EventRegistrationRecord = {
+        id: `REG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+        eventId,
+        userId,
+        fullName: fullName.slice(0, 120),
+        email: member.email,
+        department: department.slice(0, 80),
+        year: year.slice(0, 40),
+        phone: phone.slice(0, 24),
+        rollNumber: rollNumber.slice(0, 40) || undefined,
+        experienceLevel: experienceLevel as EventRegistrationRecord["experienceLevel"],
+        notes: notes.slice(0, 1000) || undefined,
+        createdAt: new Date().toISOString(),
+      };
+
+      db.eventRegistrations.unshift(record);
+      if (!member.rsvpEventIds.includes(eventId)) {
+        member.rsvpEventIds.push(eventId);
+      }
+
+      return {
+        status: 201 as const,
+        registration: record,
+        user: sanitizeMember(member),
+        registrations: getMemberRegistrations(db, userId),
+      };
+    });
+
+    if ("error" in result) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+
+    res.status(201).json({
+      ok: true,
+      registration: result.registration,
+      user: result.user,
+      registrations: result.registrations,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete("/api/events/:eventId/register", requireMemberAuth, async (req: MemberRequest, res, next) => {
+  try {
+    const eventId = String(req.params.eventId);
+    const userId = req.memberSession!.userId;
+
+    const updated = await mutateDatabase((db) => {
+      const member = (db.memberUsers || []).find((u) => u.id === userId);
+      if (!member) return { error: "Member account not found." as const };
+
+      db.eventRegistrations = (db.eventRegistrations || []).filter(
+        (r) => !(r.eventId === eventId && r.userId === userId)
+      );
+      member.rsvpEventIds = member.rsvpEventIds.filter((id) => id !== eventId);
+
+      return {
+        user: sanitizeMember(member),
+        registrations: getMemberRegistrations(db, userId),
+      };
+    });
+
+    if ("error" in updated) {
+      res.status(404).json({ error: updated.error });
+      return;
+    }
+
+    res.json({ ok: true, user: updated.user, registrations: updated.registrations });
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.post("/api/users/rsvp/:eventId", requireMemberAuth, async (req: MemberRequest, res, next) => {
@@ -443,15 +603,45 @@ app.post("/api/auth/logout", (_req, res) => {
 app.get("/api/admin/overview", requireAuth, async (_req, res, next) => {
   try {
     const db = await readDatabase();
-    const { memberUsers, ...rest } = db;
+    const { memberUsers, eventRegistrations, ...rest } = db;
     res.json({
       ...rest,
       memberUsers: (memberUsers || []).map(sanitizeMember),
+      eventRegistrations: eventRegistrations || [],
     });
   } catch (err) {
     next(err);
   }
 });
+
+app.delete(
+  "/api/admin/registrations/:id",
+  requireAuth,
+  requireRole("admin"),
+  async (req, res, next) => {
+    try {
+      const regId = String(req.params.id);
+      const ok = await mutateDatabase((db) => {
+        if (!db.eventRegistrations) return false;
+        const idx = db.eventRegistrations.findIndex((r) => r.id === regId);
+        if (idx === -1) return false;
+        const [removed] = db.eventRegistrations.splice(idx, 1);
+        const member = (db.memberUsers || []).find((u) => u.id === removed.userId);
+        if (member) {
+          member.rsvpEventIds = member.rsvpEventIds.filter((eid) => eid !== removed.eventId);
+        }
+        return true;
+      });
+      if (!ok) {
+        res.status(404).json({ error: "Registration record not found." });
+        return;
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 app.delete(
   "/api/admin/users/:id",
@@ -465,6 +655,7 @@ app.delete(
         const idx = db.memberUsers.findIndex((u) => u.id === id);
         if (idx === -1) return false;
         db.memberUsers.splice(idx, 1);
+        db.eventRegistrations = (db.eventRegistrations || []).filter((r) => r.userId !== id);
         return true;
       });
       if (!ok) {
