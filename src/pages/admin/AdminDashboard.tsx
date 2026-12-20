@@ -9,6 +9,7 @@ import {
   LogOut,
   Mail,
   Megaphone,
+  Menu,
   Mic,
   Pencil,
   Plus,
@@ -18,6 +19,7 @@ import {
   Upload,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useUniverse } from "../../context/UniverseContext";
@@ -47,12 +49,24 @@ type AdminTab =
 export function AdminDashboard() {
   const { user, logout, refreshUniverse } = useUniverse();
   const [tab, setTab] = useState<AdminTab>("events");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
 
   const canEditCore = Boolean(user);
 
@@ -210,21 +224,43 @@ export function AdminDashboard() {
     { id: "media", label: "Media & Images", icon: <ImageIcon className="h-4 w-4" />, count: overview.media.length },
   ];
 
+  const activeTab = TABS.find((t) => t.id === tab) ?? TABS[0];
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="glass-card mb-8 flex flex-wrap items-center justify-between gap-4 border-aws-purple/35 p-5 sm:p-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-aws-purple/20 px-3 py-0.5 font-mono text-xs font-semibold text-purple-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-aws-purple" />
-              Authorized Admin
+        <div className="flex items-start gap-3.5 sm:items-center">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open admin tasks menu"
+            aria-expanded={drawerOpen}
+            aria-controls="admin-offcanvas-nav"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-aws-orange/45 bg-navy-900/90 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:border-aws-orange hover:bg-aws-orange/15 focus:outline-none focus:ring-2 focus:ring-aws-orange"
+          >
+            <Menu className="h-4 w-4 text-aws-orange" />
+            <span>Menu</span>
+            <span className="hidden rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] text-slate-200 sm:inline-flex sm:items-center sm:gap-1.5">
+              {activeTab.label}
+              {typeof activeTab.count === "number" && (
+                <span className="text-aws-orange">({activeTab.count})</span>
+              )}
             </span>
-            <span className="font-mono text-xs text-slate-400">{user?.email}</span>
+          </button>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-aws-purple/20 px-3 py-0.5 font-mono text-xs font-semibold text-purple-200">
+                <ShieldCheck className="h-3.5 w-3.5 text-aws-purple" />
+                Authorized Admin
+              </span>
+              <span className="font-mono text-xs text-slate-400">{user?.email}</span>
+            </div>
+            <h1 className="mt-2 font-display text-2xl font-bold text-white">
+              AWS Student Builder Group — Admin CMS
+            </h1>
           </div>
-          <h1 className="mt-2 font-display text-2xl font-bold text-white">
-            AWS Student Builder Group — Admin CMS
-          </h1>
         </div>
 
         <button type="button" onClick={() => void logout()} className="btn-aws-secondary">
@@ -251,16 +287,45 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Vertical Admin Navbar + Content Workspace */}
-      <div className="grid items-start gap-6 lg:grid-cols-12">
-        <aside className="lg:sticky lg:top-24 lg:col-span-3">
-          <nav
-            aria-label="Admin sections"
-            className="glass-card flex flex-col gap-1.5 border-white/15 p-3"
-          >
-            <div className="px-3 pb-1.5 pt-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-              Admin Tasks
+      {/* Offcanvas Vertical Admin Navbar */}
+      <div
+        className={`fixed inset-0 z-50 transition-opacity duration-300 ${
+          drawerOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        aria-hidden={!drawerOpen}
+      >
+        <div
+          onClick={() => setDrawerOpen(false)}
+          className="absolute inset-0 bg-navy-950/75 backdrop-blur-sm"
+        />
+
+        <aside
+          id="admin-offcanvas-nav"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin Tasks Navigation"
+          className={`relative flex h-full w-80 max-w-[85vw] flex-col border-r border-white/15 bg-navy-950/95 p-4 shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out ${
+            drawerOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-aws-orange">
+                Admin Tasks
+              </p>
+              <p className="text-xs text-slate-400">Select a CMS section</p>
             </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close admin tasks menu"
+              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-300 transition hover:border-aws-orange/50 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <nav aria-label="Admin sections" className="flex flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
             {TABS.map((t) => {
               const active = tab === t.id;
               return (
@@ -268,7 +333,10 @@ export function AdminDashboard() {
                   key={t.id}
                   type="button"
                   aria-current={active ? "page" : undefined}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => {
+                    setTab(t.id);
+                    setDrawerOpen(false);
+                  }}
                   className={`group flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
                     active
                       ? "border-aws-orange/60 bg-gradient-to-r from-aws-orange/20 via-aws-orange/10 to-aws-blue/10 text-white shadow-[inset_3px_0_0_0_#FF9900]"
@@ -301,8 +369,7 @@ export function AdminDashboard() {
             })}
           </nav>
         </aside>
-
-        <div className="min-w-0 lg:col-span-9">
+      </div>
 
       {/* =========================================================
          TAB 1: Homepage & About
@@ -1614,8 +1681,6 @@ export function AdminDashboard() {
           </div>
         </div>
       )}
-        </div>
-      </div>
     </div>
   );
 }
