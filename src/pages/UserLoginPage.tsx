@@ -61,7 +61,7 @@ export function UserLoginPage() {
       <PageHeader
         eyebrow="Student Member Portal"
         title={memberUser ? `Welcome, ${memberUser.name}` : "Member Sign In & Registration"}
-        description="Sign in with your student account to RSVP for campus workshops, track upcoming study jams, and manage your AWS Student Builder Group profile."
+        description="Sign in with your student account to register for campus workshops, track upcoming study jams, and manage your AWS Student Builder Group profile."
       />
 
       <section className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
@@ -92,7 +92,7 @@ export function UserLoginPage() {
                   <dd className="font-semibold text-white">{memberUser.year}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-slate-400">RSVPs</dt>
+                  <dt className="text-slate-400">Registrations</dt>
                   <dd className="font-mono text-aws-orange">
                     {memberUser.rsvpEventIds.length} event(s)
                   </dd>
@@ -113,7 +113,7 @@ export function UserLoginPage() {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold text-white">
                   <CalendarCheck2 className="h-5 w-5 text-aws-orange" />
-                  Your Event RSVPs
+                  Your Registered Events
                 </h2>
                 <Link to="/events" className="text-xs font-semibold text-aws-blue hover:underline">
                   Browse All Events →
@@ -123,11 +123,11 @@ export function UserLoginPage() {
               <div className="mt-5 space-y-3">
                 {memberUser.rsvpEventIds.length === 0 ? (
                   <div className="rounded-xl border border-white/10 bg-navy-950/60 p-5 text-sm text-slate-400">
-                    You have not RSVP&apos;d to any events yet. Visit the{" "}
+                    You have not registered for any events yet. Visit the{" "}
                     <Link to="/events" className="text-aws-orange underline">
                       Events page
                     </Link>{" "}
-                    to reserve your seat for upcoming workshops and study jams.
+                    to register for upcoming workshops and study jams.
                   </div>
                 ) : (
                   (data?.events || [])
@@ -150,7 +150,7 @@ export function UserLoginPage() {
                           onClick={() => void toggleEventRsvp(evt.id)}
                           className="rounded-lg border border-white/15 px-3 py-1.5 font-mono text-xs text-slate-300 hover:border-red-400 hover:text-red-300"
                         >
-                          Cancel RSVP
+                          Cancel Registration
                         </button>
                       </div>
                     ))

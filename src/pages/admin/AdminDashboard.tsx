@@ -1601,7 +1601,7 @@ export function AdminDashboard() {
                         </h3>
                         <p className="font-mono text-xs text-aws-orange">{u.email}</p>
                         <p className="mt-2 text-xs text-slate-300">
-                          <strong>Event RSVPs ({rsvpTitles.length}):</strong>{" "}
+                          <strong>Registered Events ({rsvpTitles.length}):</strong>{" "}
                           {rsvpTitles.length > 0 ? rsvpTitles.join(" • ") : "None yet"}
                         </p>
                       </div>

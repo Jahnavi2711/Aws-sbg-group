@@ -170,17 +170,17 @@ export function EventsPage() {
                             {isRsvped ? (
                               <>
                                 <Check className="h-3.5 w-3.5" />
-                                Seat Reserved
+                                Registered
                               </>
                             ) : rsvpBusyId === evt.id ? (
-                              "Saving..."
+                              "Registering..."
                             ) : (
-                              "RSVP Seat"
+                              "Register"
                             )}
                           </button>
                         ) : (
                           <Link to="/login" className="btn-aws-primary px-3.5 py-2 text-xs">
-                            Sign In to RSVP
+                            Sign In to Register
                           </Link>
                         ))}
                     </div>
