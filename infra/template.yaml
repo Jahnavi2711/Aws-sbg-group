@@ -113,26 +113,12 @@ Resources:
         - ALLOW_USER_SRP_AUTH
         - ALLOW_REFRESH_TOKEN_AUTH
 
-  SuperAdminGroup:
+  AdminGroup:
     Type: AWS::Cognito::UserPoolGroup
     Properties:
-      GroupName: super_admin
+      GroupName: admin
       UserPoolId: !Ref AdminUserPool
-      Description: Full administrative permissions across all CMS resources
-
-  ContentEditorGroup:
-    Type: AWS::Cognito::UserPoolGroup
-    Properties:
-      GroupName: content_editor
-      UserPoolId: !Ref AdminUserPool
-      Description: Create, update, and delete public events, speakers, team, and media
-
-  ModeratorGroup:
-    Type: AWS::Cognito::UserPoolGroup
-    Properties:
-      GroupName: moderator
-      UserPoolId: !Ref AdminUserPool
-      Description: Moderate collaborator inquiries, contact messages, and announcements
+      Description: Authorized administrators for AWS Student Builder Group CMS
 
 Outputs:
   DynamoDBTableName:

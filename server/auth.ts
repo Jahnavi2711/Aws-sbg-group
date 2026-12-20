@@ -82,7 +82,7 @@ export async function authenticateLocalCredentials(
   return {
     email: match.email,
     name: match.name,
-    role: match.role,
+    role: "admin",
   };
 }
 
@@ -108,17 +108,16 @@ export async function authenticateCognitoToken(idToken: string): Promise<Session
   try {
     const payload = await verifier.verify(idToken);
     const groups = (payload["cognito:groups"] as string[] | undefined) || [];
-    let role: AdminRole | null = null;
-    if (groups.includes("super_admin")) role = "super_admin";
-    else if (groups.includes("content_editor")) role = "content_editor";
-    else if (groups.includes("moderator")) role = "moderator";
+    const isAuthorized = groups.some((g) =>
+      ["admin", "super_admin", "content_editor", "moderator"].includes(g)
+    );
 
-    if (!role) return null; // Pre-authorized Cognito group required
+    if (!isAuthorized) return null; // Pre-authorized Cognito admin group required
 
     return {
       email: String(payload.email || payload["cognito:username"] || "cognito-admin"),
       name: String(payload.name || payload["cognito:username"] || "AWS Admin"),
-      role,
+      role: "admin",
     };
   } catch {
     return null;
@@ -205,9 +204,9 @@ export function requireRole(...allowedRoles: AdminRole[]) {
       res.status(401).json({ error: "Authentication required." });
       return;
     }
-    if (!allowedRoles.includes(req.adminUser.role)) {
+    if (!allowedRoles.includes("admin") && !allowedRoles.includes(req.adminUser.role)) {
       res.status(403).json({
-        error: `Access denied for role '${req.adminUser.role}'. Required: ${allowedRoles.join(" or ")}.`,
+        error: "Admin access required.",
       });
       return;
     }

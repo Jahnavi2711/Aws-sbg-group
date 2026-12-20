@@ -201,4 +201,8 @@ export const api = {
   },
   deleteMedia: (id: string) =>
     request<{ ok: boolean }>(`/api/admin/media/${id}`, { method: "DELETE" }),
+
+  // Registered Member Users (Admin view/revoke)
+  deleteMemberUser: (id: string) =>
+    request<{ ok: boolean }>(`/api/admin/users/${id}`, { method: "DELETE" }),
 };

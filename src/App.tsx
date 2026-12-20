@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { MemberProtectedRoute } from "./components/common/ProtectedRoute";
 import { Layout } from "./components/layout/Layout";
 import { UniverseProvider } from "./context/UniverseContext";
 import { AboutPage } from "./pages/AboutPage";
@@ -29,15 +30,64 @@ export function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/announcements" element={<AnnouncementsPage />} />
-            <Route path="/speakers" element={<SpeakersPage />} />
-            <Route path="/team" element={<TeamPage />} />
-            <Route path="/collaborators" element={<CollaboratorsPage />} />
-            <Route path="/contact" element={<ContactPage />} />
             <Route path="/login" element={<UserLoginPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route
+              path="/about"
+              element={
+                <MemberProtectedRoute>
+                  <AboutPage />
+                </MemberProtectedRoute>
+              }
+            />
+            <Route
+              path="/events"
+              element={
+                <MemberProtectedRoute>
+                  <EventsPage />
+                </MemberProtectedRoute>
+              }
+            />
+            <Route
+              path="/announcements"
+              element={
+                <MemberProtectedRoute>
+                  <AnnouncementsPage />
+                </MemberProtectedRoute>
+              }
+            />
+            <Route
+              path="/speakers"
+              element={
+                <MemberProtectedRoute>
+                  <SpeakersPage />
+                </MemberProtectedRoute>
+              }
+            />
+            <Route
+              path="/team"
+              element={
+                <MemberProtectedRoute>
+                  <TeamPage />
+                </MemberProtectedRoute>
+              }
+            />
+            <Route
+              path="/collaborators"
+              element={
+                <MemberProtectedRoute>
+                  <CollaboratorsPage />
+                </MemberProtectedRoute>
+              }
+            />
+            <Route
+              path="/contact"
+              element={
+                <MemberProtectedRoute>
+                  <ContactPage />
+                </MemberProtectedRoute>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>

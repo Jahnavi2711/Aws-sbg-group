@@ -25,7 +25,7 @@ export function HomePage() {
     "AWS Student Builder Group at Ramdeobaba University, Nagpur — interactive 3D cloud infrastructure hub, workshops, study jams, speakers, and collaboration."
   );
 
-  const { data, loading, error, refreshUniverse } = useUniverse();
+  const { data, loading, error, refreshUniverse, memberUser, user } = useUniverse();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const heroStageRef = useRef<HTMLElement | null>(null);
   const [heroScroll, setHeroScroll] = useState(0);
@@ -98,13 +98,13 @@ export function HomePage() {
 
   return (
     <div ref={rootRef}>
-      {/* Full-Viewport Interactive 3D Cloud Universe Stage */}
+      {/* Full-Viewport Interactive 3D Cloud Universe Stage (stacked cleanly on mobile) */}
       <section
         ref={heroStageRef}
-        className="relative flex min-h-[calc(100vh-74px)] items-end overflow-hidden border-b border-white/10"
+        className="relative flex flex-col overflow-hidden border-b border-white/10 sm:min-h-[calc(100vh-74px)] sm:flex-row sm:items-end"
       >
-        {/* Full-Bleed 3D WebGL Canvas + HUD Controls + Node Telemetry */}
-        <div className="absolute inset-0 z-0">
+        {/* 3D WebGL Canvas: stacked 340px header viewport on mobile, full-bleed backdrop on sm+ */}
+        <div className="relative h-[340px] w-full shrink-0 sm:absolute sm:inset-0 sm:z-0 sm:h-full">
           <CloudUniverseExperience
             scrollProgress={heroScroll}
             interactiveOverlay
@@ -113,10 +113,10 @@ export function HomePage() {
           />
         </div>
 
-        {/* Bottom-Left Compact Glassmorphic Overlay (leaves central portal & 4 islands clear) */}
+        {/* Bottom-Left Compact Glassmorphic Overlay (below 3D stage on mobile, overlaid cleanly on desktop) */}
         {!cinemaMode && (
-          <div className="pointer-events-none relative z-10 mx-auto w-full max-w-7xl px-4 pb-6 pt-16 sm:px-6 sm:pb-8 lg:px-8">
-            <div className="max-w-lg rounded-3xl border border-white/15 bg-navy-950/60 p-5 backdrop-blur-md sm:p-7">
+          <div className="pointer-events-none relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 pt-6 sm:px-6 sm:pb-8 sm:pt-16 lg:px-8">
+            <div className="max-w-lg rounded-3xl border border-white/15 bg-navy-950/75 p-5 backdrop-blur-md sm:bg-navy-950/60 sm:p-7">
               <div className="gsap-hero-stagger inline-flex items-center gap-2 rounded-full border border-aws-blue/35 bg-aws-blue/10 px-3 py-1 font-mono text-[11px] text-aws-blue">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-aws-emerald" />
                 {homepage.heroBadge}
@@ -133,10 +133,17 @@ export function HomePage() {
               </p>
 
               <div className="gsap-hero-stagger pointer-events-auto mt-5 flex flex-wrap gap-3">
-                <Link to="/events" className="btn-aws-primary px-4 py-2.5 text-xs sm:text-sm">
-                  Explore Cloud Events
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                {memberUser || user ? (
+                  <Link to="/events" className="btn-aws-primary px-4 py-2.5 text-xs sm:text-sm">
+                    Explore Cloud Events
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <Link to="/login" className="btn-aws-primary px-4 py-2.5 text-xs sm:text-sm">
+                    Member Login / Join
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
                 <Link to="/collaborators" className="btn-aws-secondary px-4 py-2.5 text-xs sm:text-sm">
                   <Handshake className="h-4 w-4 text-aws-blue" />
                   Collaborate
@@ -257,6 +264,9 @@ export function HomePage() {
                   <img
                     src={evt.imageUrl || "/assets/placeholders/event-workshop.jpg"}
                     alt={evt.title}
+                    onError={(e) => {
+                      e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
+                    }}
                     className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                   />
                 </div>

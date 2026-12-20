@@ -1,4 +1,4 @@
-export type AdminRole = "super_admin" | "content_editor" | "moderator";
+export type AdminRole = "admin";
 
 export interface SessionUser {
   email: string;
@@ -155,4 +155,5 @@ export interface PublicUniverseData {
 export interface AdminOverviewData extends PublicUniverseData {
   collaboratorInquiries: CollaboratorInquiry[];
   contactMessages: ContactMessage[];
+  memberUsers: MemberUser[];
 }

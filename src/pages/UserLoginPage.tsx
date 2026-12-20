@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { CalendarCheck2, LogIn, LogOut, UserCheck, UserPlus } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarCheck2, Lock, LogIn, LogOut, UserCheck, UserPlus } from "lucide-react";
 import { PageHeader } from "../components/common/PageHeader";
 import { LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
@@ -14,6 +14,9 @@ export function UserLoginPage() {
 
   const { data, memberUser, memberAuthChecked, setMemberUser, logoutMember, toggleEventRsvp } =
     useUniverse();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const nextPath = searchParams.get("next");
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
@@ -35,6 +38,9 @@ export function UserLoginPage() {
           : await api.loginMember(email, password);
       setMemberUser(res.user);
       setPassword("");
+      if (nextPath && nextPath.startsWith("/")) {
+        navigate(nextPath, { replace: true });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
@@ -154,6 +160,18 @@ export function UserLoginPage() {
           </div>
         ) : (
           <div className="mx-auto max-w-md">
+            {nextPath && (
+              <div
+                role="status"
+                className="mb-4 flex items-center gap-2.5 rounded-xl border border-aws-orange/40 bg-aws-orange/10 p-3.5 text-xs text-amber-200"
+              >
+                <Lock className="h-4 w-4 shrink-0 text-aws-orange" />
+                <span>
+                  Please sign in or register a student account to access{" "}
+                  <strong className="font-mono text-white">{nextPath}</strong>.
+                </span>
+              </div>
+            )}
             <div className="glass-card border-aws-blue/35 p-6 sm:p-8">
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-navy-950/80 p-1">
                 <button

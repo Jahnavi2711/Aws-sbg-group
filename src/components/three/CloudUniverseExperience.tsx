@@ -1456,7 +1456,7 @@ export function CloudUniverseExperience({
       )}
 
       {interactiveOverlay && (
-        <div className="absolute right-4 top-4 z-20 flex flex-wrap gap-2">
+        <div className="absolute left-3 right-3 top-3 z-20 flex flex-wrap justify-end gap-1.5 sm:left-auto sm:right-4 sm:top-4 sm:gap-2">
           {onToggleCinemaMode && (
             <button
               type="button"
@@ -1532,7 +1532,7 @@ export function CloudUniverseExperience({
       {interactiveOverlay && (!cinemaMode || activeNode.id !== DEFAULT_NODE.id) && (
         <div
           aria-live="polite"
-          className="absolute bottom-4 left-4 right-4 z-20 rounded-2xl border border-white/15 bg-navy-950/80 p-4 backdrop-blur-xl sm:left-auto sm:right-4 sm:w-[390px]"
+          className="absolute bottom-3 left-3 right-3 z-20 hidden rounded-2xl border border-white/15 bg-navy-950/80 p-3.5 backdrop-blur-xl sm:block sm:left-auto sm:bottom-4 sm:right-4 sm:w-[390px] sm:p-4"
         >
           <div className="flex items-center gap-2.5">
             <span

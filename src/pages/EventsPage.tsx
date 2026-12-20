@@ -104,6 +104,9 @@ export function EventsPage() {
                     <img
                       src={evt.imageUrl || "/assets/placeholders/event-workshop.jpg"}
                       alt={evt.title}
+                      onError={(e) => {
+                        e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
+                      }}
                       className="h-full w-full object-cover"
                     />
                     <span
@@ -216,7 +219,17 @@ export function EventsPage() {
             <h2 id="event-modal-title" className="mt-2 font-display text-2xl font-bold text-white">
               {selectedEvent.title}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            <div className="mt-4 h-48 w-full overflow-hidden rounded-xl border border-white/10 bg-navy-950">
+              <img
+                src={selectedEvent.imageUrl || "/assets/placeholders/event-workshop.jpg"}
+                alt={selectedEvent.title}
+                onError={(e) => {
+                  e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
+                }}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-slate-300">
               {selectedEvent.description}
             </p>
 

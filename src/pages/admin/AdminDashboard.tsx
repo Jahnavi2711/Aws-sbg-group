@@ -12,9 +12,11 @@ import {
   Mic,
   Pencil,
   Plus,
+  Search,
   ShieldCheck,
   Trash2,
   Upload,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
@@ -39,6 +41,7 @@ type AdminTab =
   | "collaborators"
   | "inquiries"
   | "contacts"
+  | "users"
   | "media";
 
 export function AdminDashboard() {
@@ -51,7 +54,7 @@ export function AdminDashboard() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const canEditCore = user?.role === "super_admin" || user?.role === "content_editor";
+  const canEditCore = Boolean(user);
 
   const notify = (msg: string) => {
     setActionError(null);
@@ -174,6 +177,7 @@ export function AdminDashboard() {
   });
 
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [userSearch, setUserSearch] = useState("");
 
   if (loading && !overview) {
     return (
@@ -202,6 +206,7 @@ export function AdminDashboard() {
     { id: "collaborators", label: "Collaborators", icon: <Handshake className="h-4 w-4" />, count: overview.collaborators.length },
     { id: "inquiries", label: "Partner Inquiries", icon: <Handshake className="h-4 w-4" />, count: overview.collaboratorInquiries.length },
     { id: "contacts", label: "Contact Inbox", icon: <Mail className="h-4 w-4" />, count: overview.contactMessages.length },
+    { id: "users", label: "Users & Logins", icon: <UserCheck className="h-4 w-4" />, count: (overview.memberUsers || []).length },
     { id: "media", label: "Media & Images", icon: <ImageIcon className="h-4 w-4" />, count: overview.media.length },
   ];
 
@@ -213,7 +218,7 @@ export function AdminDashboard() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-aws-purple/20 px-3 py-0.5 font-mono text-xs font-semibold text-purple-200">
               <ShieldCheck className="h-3.5 w-3.5 text-aws-purple" />
-              Role: {user?.role}
+              Authorized Admin
             </span>
             <span className="font-mono text-xs text-slate-400">{user?.email}</span>
           </div>
@@ -456,11 +461,15 @@ export function AdminDashboard() {
                   .filter(Boolean),
               };
               if (editingEventId) {
-                await api.updateEvent(editingEventId, payload);
-                await syncAll("Event updated.");
+                await runAction(
+                  () => api.updateEvent(editingEventId, payload).then(() => undefined),
+                  "Event updated."
+                );
               } else {
-                await api.createEvent(payload);
-                await syncAll("Event created.");
+                await runAction(
+                  () => api.createEvent(payload).then(() => undefined),
+                  "Event created."
+                );
               }
               setEditingEventId(null);
               setEventForm({
@@ -473,7 +482,7 @@ export function AdminDashboard() {
                 description: "",
                 highlights: [],
                 registrationUrl: "",
-                imageUrl: "/assets/hero-cloud.jpg",
+                imageUrl: "/assets/placeholders/event-workshop.jpg",
                 capacityLabel: "Open Registration",
                 featured: true,
               });
@@ -494,7 +503,7 @@ export function AdminDashboard() {
                 className="input-universe"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-universe">Status</label>
                 <select
@@ -528,7 +537,7 @@ export function AdminDashboard() {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-universe">Date</label>
                 <input
@@ -573,30 +582,72 @@ export function AdminDashboard() {
               />
             </div>
             <div>
-              <label className="label-universe">Image URL or Uploaded Asset</label>
-              <div className="flex gap-2">
+              <label className="label-universe">Event Image (Upload, Pick, or Paste URL)</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={eventForm.imageUrl}
                   onChange={(e) => setEventForm({ ...eventForm, imageUrl: e.target.value })}
-                  className="input-universe"
+                  placeholder="/uploads/... or https://..."
+                  className="input-universe min-w-0 flex-1"
                 />
-                <select
-                  aria-label="Pick uploaded image for event"
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value) setEventForm({ ...eventForm, imageUrl: e.target.value });
-                  }}
-                  className="input-universe w-36 shrink-0"
-                >
-                  <option value="">Pick media...</option>
-                  {overview.media.map((m) => (
-                    <option key={m.id} value={m.url}>
-                      {m.filename}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex gap-2">
+                  <label className="btn-aws-secondary cursor-pointer px-3 py-2 text-xs">
+                    <Upload className="h-3.5 w-3.5 text-aws-orange" />
+                    {uploadingMedia ? "Uploading..." : "Upload"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingMedia}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingMedia(true);
+                        setActionError(null);
+                        try {
+                          const saved = await api.uploadMedia(file);
+                          setEventForm((prev) => ({ ...prev, imageUrl: saved.url }));
+                          await Promise.all([loadOverview(), refreshUniverse()]);
+                          notify("Event image uploaded and attached!");
+                        } catch (err) {
+                          setActionError(err instanceof Error ? err.message : "Image upload failed.");
+                        } finally {
+                          setUploadingMedia(false);
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                  <select
+                    aria-label="Pick uploaded image for event"
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) setEventForm({ ...eventForm, imageUrl: e.target.value });
+                    }}
+                    className="input-universe w-32 shrink-0 text-xs"
+                  >
+                    <option value="">Pick media...</option>
+                    {overview.media.map((m) => (
+                      <option key={m.id} value={m.url}>
+                        {m.filename}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+              {eventForm.imageUrl && (
+                <div className="mt-2 h-24 w-full overflow-hidden rounded-xl border border-white/10 bg-navy-950">
+                  <img
+                    src={eventForm.imageUrl}
+                    alt="Event preview"
+                    onError={(e) => {
+                      e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
             </div>
             <div>
               <label className="label-universe">Description</label>
@@ -711,7 +762,7 @@ export function AdminDashboard() {
                 className="input-universe"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label-universe">Category</label>
                 <select
@@ -867,7 +918,7 @@ export function AdminDashboard() {
               onChange={(e) => setSpkForm({ ...spkForm, name: e.target.value })}
               className="input-universe"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
                 required
                 placeholder="Role / Title"
@@ -916,7 +967,7 @@ export function AdminDashboard() {
               onChange={(e) => setSpkForm({ ...spkForm, imageUrl: e.target.value })}
               className="input-universe"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
                 placeholder="LinkedIn URL"
                 value={spkForm.socials.linkedin || ""}
@@ -1038,7 +1089,7 @@ export function AdminDashboard() {
               onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })}
               className="input-universe"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
                 required
                 placeholder="Department"
@@ -1363,7 +1414,98 @@ export function AdminDashboard() {
       )}
 
       {/* =========================================================
-         TAB 9: Media & Images Library
+         TAB 9: Registered Users & Event RSVPs
+         ========================================================= */}
+      {tab === "users" && (
+        <div className="space-y-6">
+          <div className="glass-card flex flex-wrap items-center justify-between gap-4 p-5">
+            <div>
+              <h2 className="font-display text-xl font-bold text-white">
+                Registered Student Users &amp; Logins
+              </h2>
+              <p className="text-xs text-slate-400">
+                Accounts created via /login. Passwords are scrypt-hashed and never exposed.
+              </p>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search by name, email, branch..."
+                className="input-universe pl-9 text-xs"
+              />
+            </div>
+          </div>
+
+          {(overview.memberUsers || []).length === 0 ? (
+            <div className="glass-card p-8 text-center text-sm text-slate-400">
+              No student users have registered yet. Accounts created at /login will appear here.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(overview.memberUsers || [])
+                .filter((u) => {
+                  const q = userSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    u.name.toLowerCase().includes(q) ||
+                    u.email.toLowerCase().includes(q) ||
+                    u.department.toLowerCase().includes(q)
+                  );
+                })
+                .map((u) => {
+                  const rsvpTitles = overview.events
+                    .filter((e) => u.rsvpEventIds.includes(e.id))
+                    .map((e) => e.title);
+                  return (
+                    <div
+                      key={u.id}
+                      className="glass-card flex flex-wrap items-start justify-between gap-4 p-5"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-aws-blue/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-aws-blue">
+                            {u.department} • {u.year}
+                          </span>
+                          <span className="font-mono text-xs text-slate-400">
+                            Joined {new Date(u.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 font-display text-lg font-bold text-white">
+                          {u.name}
+                        </h3>
+                        <p className="font-mono text-xs text-aws-orange">{u.email}</p>
+                        <p className="mt-2 text-xs text-slate-300">
+                          <strong>Event RSVPs ({rsvpTitles.length}):</strong>{" "}
+                          {rsvpTitles.length > 0 ? rsvpTitles.join(" • ") : "None yet"}
+                        </p>
+                      </div>
+
+                      {canEditCore && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteMemberUser(u.id);
+                            await syncAll("User account removed.");
+                          }}
+                          className="rounded-lg border border-red-500/30 p-2 text-red-400 hover:bg-red-500/15"
+                          aria-label={`Delete user ${u.email}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================================
+         TAB 10: Media & Images Library
          ========================================================= */}
       {tab === "media" && (
         <div className="space-y-6">

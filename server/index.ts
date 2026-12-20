@@ -85,21 +85,24 @@ function rateLimit(maxHits: number, windowMs: number) {
 
 const ALLOWED_IMAGE_MIMES = new Set([
   "image/jpeg",
+  "image/jpg",
   "image/png",
   "image/webp",
   "image/gif",
   "image/svg+xml",
+  "image/avif",
 ]);
+const ALLOWED_IMAGE_EXTS = /\.(jpe?g|png|webp|gif|svg|avif)$/i;
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
-      cb(new Error("Only JPEG, PNG, WebP, GIF, and SVG image files are permitted."));
+    if (ALLOWED_IMAGE_MIMES.has(file.mimetype) || ALLOWED_IMAGE_EXTS.test(file.originalname)) {
+      cb(null, true);
       return;
     }
-    cb(null, true);
+    cb(new Error("Only JPEG, PNG, WebP, GIF, AVIF, and SVG image files are permitted."));
   },
 });
 
@@ -427,17 +430,45 @@ app.post("/api/auth/logout", (_req, res) => {
 app.get("/api/admin/overview", requireAuth, async (_req, res, next) => {
   try {
     const db = await readDatabase();
-    const { memberUsers: _omitUsers, ...safeOverview } = db;
-    res.json(safeOverview);
+    const { memberUsers, ...rest } = db;
+    res.json({
+      ...rest,
+      memberUsers: (memberUsers || []).map(sanitizeMember),
+    });
   } catch (err) {
     next(err);
   }
 });
 
+app.delete(
+  "/api/admin/users/:id",
+  requireAuth,
+  requireRole("admin"),
+  async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const ok = await mutateDatabase((db) => {
+        if (!db.memberUsers) return false;
+        const idx = db.memberUsers.findIndex((u) => u.id === id);
+        if (idx === -1) return false;
+        db.memberUsers.splice(idx, 1);
+        return true;
+      });
+      if (!ok) {
+        res.status(404).json({ error: "User account not found." });
+        return;
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 app.put(
   "/api/admin/homepage",
   requireAuth,
-  requireRole("super_admin", "content_editor"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const updated = await mutateDatabase((db) => {
@@ -458,7 +489,7 @@ app.put(
 app.put(
   "/api/admin/about",
   requireAuth,
-  requireRole("super_admin", "content_editor"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const updated = await mutateDatabase((db) => {
@@ -481,14 +512,9 @@ app.put(
 // Generic CRUD factory for array collections
 function registerCollectionCrud<T extends { id: string }>(
   basePath: string,
-  selector: (db: Awaited<ReturnType<typeof readDatabase>>) => T[],
-  options?: { allowModeratorWrite?: boolean }
+  selector: (db: Awaited<ReturnType<typeof readDatabase>>) => T[]
 ) {
-  const writeRoles: ("super_admin" | "content_editor" | "moderator")[] = options?.allowModeratorWrite
-    ? ["super_admin", "content_editor", "moderator"]
-    : ["super_admin", "content_editor"];
-
-  app.post(basePath, requireAuth, requireRole(...writeRoles), async (req, res, next) => {
+  app.post(basePath, requireAuth, requireRole("admin"), async (req, res, next) => {
     try {
       const item = await mutateDatabase((db) => {
         const list = selector(db);
@@ -505,7 +531,7 @@ function registerCollectionCrud<T extends { id: string }>(
     }
   });
 
-  app.put(`${basePath}/:id`, requireAuth, requireRole(...writeRoles), async (req, res, next) => {
+  app.put(`${basePath}/:id`, requireAuth, requireRole("admin"), async (req, res, next) => {
     try {
       const id = String(req.params.id);
       const updated = await mutateDatabase((db) => {
@@ -528,7 +554,7 @@ function registerCollectionCrud<T extends { id: string }>(
   app.delete(
     `${basePath}/:id`,
     requireAuth,
-    requireRole("super_admin", "content_editor"),
+    requireRole("admin"),
     async (req, res, next) => {
       try {
         const id = String(req.params.id);
@@ -552,9 +578,7 @@ function registerCollectionCrud<T extends { id: string }>(
 }
 
 registerCollectionCrud<EventItem>("/api/admin/events", (db) => db.events);
-registerCollectionCrud<AnnouncementItem>("/api/admin/announcements", (db) => db.announcements, {
-  allowModeratorWrite: true,
-});
+registerCollectionCrud<AnnouncementItem>("/api/admin/announcements", (db) => db.announcements);
 registerCollectionCrud<SpeakerItem>("/api/admin/speakers", (db) => db.speakers);
 registerCollectionCrud<TeamMemberItem>("/api/admin/team", (db) => db.team);
 registerCollectionCrud<CollaboratorItem>("/api/admin/collaborators", (db) => db.collaborators);
@@ -563,7 +587,7 @@ registerCollectionCrud<CollaboratorItem>("/api/admin/collaborators", (db) => db.
 app.patch(
   "/api/admin/inquiries/:id",
   requireAuth,
-  requireRole("super_admin", "content_editor", "moderator"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const id = String(req.params.id);
@@ -592,7 +616,7 @@ app.patch(
 app.delete(
   "/api/admin/inquiries/:id",
   requireAuth,
-  requireRole("super_admin", "content_editor"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const id = String(req.params.id);
@@ -616,7 +640,7 @@ app.delete(
 app.patch(
   "/api/admin/contacts/:id",
   requireAuth,
-  requireRole("super_admin", "content_editor", "moderator"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const id = String(req.params.id);
@@ -645,7 +669,7 @@ app.patch(
 app.delete(
   "/api/admin/contacts/:id",
   requireAuth,
-  requireRole("super_admin", "content_editor"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const id = String(req.params.id);
@@ -670,7 +694,7 @@ app.delete(
 app.post(
   "/api/admin/media",
   requireAuth,
-  requireRole("super_admin", "content_editor"),
+  requireRole("admin"),
   upload.single("file"),
   async (req: AuthedRequest, res, next) => {
     try {
@@ -692,7 +716,7 @@ app.post(
 app.delete(
   "/api/admin/media/:id",
   requireAuth,
-  requireRole("super_admin", "content_editor"),
+  requireRole("admin"),
   async (req, res, next) => {
     try {
       const id = String(req.params.id);
@@ -736,6 +760,10 @@ app.use(
     _next: express.NextFunction
   ) => {
     console.error("[API Error]", err);
+    if (err instanceof multer.MulterError || err.message.includes("image files are permitted")) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
     res.status(500).json({ error: err.message || "Internal server error" });
   }
 );

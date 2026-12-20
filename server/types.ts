@@ -1,4 +1,4 @@
-export type AdminRole = "super_admin" | "content_editor" | "moderator";
+export type AdminRole = "admin";
 
 export interface AdminAccountRecord {
   email: string;

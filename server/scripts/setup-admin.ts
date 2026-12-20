@@ -27,13 +27,7 @@ async function main() {
   try {
     const email = (args.email || (await rl.question("Pre-authorized Admin Email: "))).trim();
     const name = (args.name || (await rl.question("Admin Display Name: "))).trim() || "RBU Admin";
-    const roleInput = (
-      args.role || (await rl.question("Role (super_admin | content_editor | moderator) [super_admin]: "))
-    ).trim() || "super_admin";
-
-    if (!["super_admin", "content_editor", "moderator"].includes(roleInput)) {
-      throw new Error("Invalid role. Must be super_admin, content_editor, or moderator.");
-    }
+    const role: AdminRole = "admin";
 
     const password = args.password || (await rl.question("Admin Password (min 10 chars): "));
     if (password.length < 10) {
@@ -51,7 +45,7 @@ async function main() {
     const nextRecord: AdminAccountRecord = {
       email,
       name,
-      role: roleInput as AdminRole,
+      role,
       passwordHash: hashPasswordScrypt(password),
     };
 
@@ -77,7 +71,7 @@ async function main() {
       fs.writeFileSync(envPath, `${content}\n`, "utf-8");
     }
 
-    console.log(`\nSaved pre-authorized admin '${email}' (${roleInput}) to server/data/admins.json.`);
+    console.log(`\nSaved pre-authorized admin '${email}' (${role}) to server/data/admins.json.`);
   } finally {
     rl.close();
   }
