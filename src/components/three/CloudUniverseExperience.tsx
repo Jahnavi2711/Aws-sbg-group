@@ -579,10 +579,10 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-compute",
-          name: "Compute Island (EC2 • Containers)",
-          category: "AWS Island 01 • Compute",
+          name: "Compute Cluster (EC2 • Containers)",
+          category: "AWS Service 01 • Compute",
           description:
-            "Futuristic data center island with glass-walled server buildings, dual mainframe racks, HVAC cooling units, and campus vegetation.",
+            "Futuristic data center hub with glass-walled server buildings, dual mainframe racks, HVAC cooling units, and sustainable energy arrays.",
           highlights: ["Amazon EC2", "ECS & Lambda", "Glass Data Center"],
           color: "#00D4FF",
         },
@@ -600,8 +600,8 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-storage",
-          name: "Storage Island (Amazon S3)",
-          category: "AWS Island 02 • Digital Archive",
+          name: "Storage Vault (Amazon S3)",
+          category: "AWS Service 02 • Digital Archive",
           description:
             "Luminous cloud archive with interconnected storage containers, cylindrical data vaults, solar energy collectors, and greenery.",
           highlights: ["Amazon S3", "EBS & EFS", "Glacier Vaults"],
@@ -620,8 +620,8 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-database",
-          name: "Database Island (DynamoDB • RDS)",
-          category: "AWS Island 03 • Databases",
+          name: "Database Engine (DynamoDB • RDS)",
+          category: "AWS Service 03 • Databases",
           description:
             "Digital data laboratory featuring glowing database containment capsules, server mainframes, and high-availability clusters.",
           highlights: ["Amazon DynamoDB", "Amazon RDS", "Aurora"],
@@ -640,8 +640,8 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-ai",
-          name: "Artificial Intelligence Island (Bedrock)",
-          category: "AWS Island 04 • AI & Robotics",
+          name: "AI & ML Studio (Amazon Bedrock)",
+          category: "AWS Service 04 • AI & Robotics",
           description:
             "AI research campus with a geodesic research dome, autonomous robotic mech, neural pod, and glowing neural fiber streams.",
           highlights: ["Amazon Bedrock", "SageMaker", "Neural Networks"],
@@ -661,8 +661,8 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-networking",
-          name: "Networking Island (VPC • CloudFront)",
-          category: "AWS Island 05 • Global Networking",
+          name: "Global Network (VPC • CloudFront)",
+          category: "AWS Service 05 • Global Networking",
           description:
             "Communications facility outfitted with satellite radar dishes, transmission towers, and global routing beams.",
           highlights: ["Amazon VPC", "Route 53", "CloudFront Edge"],
@@ -682,8 +682,8 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-security",
-          name: "Security Island (IAM • KMS Fortress)",
-          category: "AWS Island 06 • Cloud Security",
+          name: "Zero-Trust Fortress (IAM • KMS)",
+          category: "AWS Service 06 • Cloud Security",
           description:
             "Armored zero-trust fortress with metallic perimeter columns, laser gateways, KMS key vault, and a glowing energy shield dome.",
           highlights: ["AWS IAM", "AWS KMS", "Energy Shield Gate"],
@@ -703,8 +703,8 @@ export function CloudUniverseExperience({
       {
         info: {
           id: "island-devops",
-          name: "Serverless & DevOps Island (CI/CD)",
-          category: "AWS Island 07 • DevOps Lab",
+          name: "Serverless & DevOps (Lambda • CI/CD)",
+          category: "AWS Service 07 • DevOps Lab",
           description:
             "Software engineering lab featuring developer terminals, animated holographic deployment displays, and sustainable campus trees.",
           highlights: ["AWS Lambda", "AWS CDK & SAM", "Holo Pipelines"],
@@ -1419,13 +1419,13 @@ export function CloudUniverseExperience({
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <canvas
         ref={canvasRef}
-        aria-label="Interactive 3D AWS Cloud Universe featuring GLB architectural islands, volumetric FBM cloud, HDRI PBR reflections, SSAO, and spacecraft"
+        aria-label="Interactive 3D AWS Cloud Architecture featuring 3D AWS service hubs, volumetric FBM cloud, HDRI PBR reflections, SSAO, and data shuttles"
         className="h-full w-full cursor-grab active:cursor-grabbing"
       />
 
       {!assetsReady && (
         <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-full border border-aws-blue/40 bg-navy-950/85 px-4 py-1.5 font-mono text-xs text-aws-blue backdrop-blur-md">
-          Streaming 3D GLB Islands &amp; HDRI ({loadProgress}%)...
+          Streaming 3D AWS Services &amp; HDRI ({loadProgress}%)...
         </div>
       )}
 
@@ -1479,15 +1479,15 @@ export function CloudUniverseExperience({
                 : "border-white/20 bg-navy-950/70 text-slate-200 hover:border-aws-blue"
             }`}
           >
-            {showLabels ? "Hide Tags" : "Island Tags"}
+            {showLabels ? "Hide Tags" : "Service Tags"}
           </button>
           <button
             type="button"
             onClick={() => apiRef.current?.cycleIsland(1)}
             className="rounded-xl border border-white/20 bg-navy-950/70 px-3 py-1.5 font-mono text-xs text-slate-200 backdrop-blur-md transition hover:border-aws-blue"
-            title="Cycle through AWS Islands (or press Left/Right arrow keys)"
+            title="Cycle through AWS Cloud Services (or press Left/Right arrow keys)"
           >
-            Next Island →
+            Next Service →
           </button>
           <button
             type="button"

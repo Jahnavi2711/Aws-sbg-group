@@ -178,7 +178,7 @@ export function HomePage() {
         </a>
       </section>
 
-      {/* Chapter 2: Mission & Digital Islands */}
+      {/* Chapter 2: Mission & AWS Cloud Services */}
       <section
         id="mission-chapter"
         className="border-b border-white/10 bg-navy-900/55 py-16 backdrop-blur-md"
@@ -211,7 +211,7 @@ export function HomePage() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-aws-orange/15 text-aws-orange">
                 <Layers className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-display text-lg font-bold text-white">Digital Cloud Islands</h3>
+              <h3 className="mt-4 font-display text-lg font-bold text-white">AWS Cloud Services</h3>
               <p className="mt-2 text-sm text-slate-300">
                 Hands-on exploration across Compute, Serverless, Generative AI, and Edge Delivery.
               </p>
