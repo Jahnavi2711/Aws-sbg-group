@@ -251,29 +251,58 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="mb-8 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
-              tab === t.id
-                ? "bg-aws-orange text-navy-950"
-                : "border border-white/15 bg-white/5 text-slate-300 hover:border-aws-blue"
-            }`}
+      {/* Vertical Admin Navbar + Content Workspace */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <aside className="lg:sticky lg:top-24 lg:col-span-3">
+          <nav
+            aria-label="Admin sections"
+            className="glass-card flex flex-col gap-1.5 border-white/15 p-3"
           >
-            {t.icon}
-            <span>{t.label}</span>
-            {typeof t.count === "number" && (
-              <span className="rounded-md bg-black/25 px-1.5 py-0.5 font-mono text-[10px]">
-                {t.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+            <div className="px-3 pb-1.5 pt-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+              Admin Tasks
+            </div>
+            {TABS.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setTab(t.id)}
+                  className={`group flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
+                    active
+                      ? "border-aws-orange/60 bg-gradient-to-r from-aws-orange/20 via-aws-orange/10 to-aws-blue/10 text-white shadow-[inset_3px_0_0_0_#FF9900]"
+                      : "border-transparent bg-transparent text-slate-300 hover:border-white/10 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={
+                        active ? "text-aws-orange" : "text-slate-400 group-hover:text-aws-blue"
+                      }
+                    >
+                      {t.icon}
+                    </span>
+                    <span className="truncate">{t.label}</span>
+                  </span>
+                  {typeof t.count === "number" && (
+                    <span
+                      className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] ${
+                        active
+                          ? "bg-aws-orange font-bold text-navy-950"
+                          : "bg-white/10 text-slate-300"
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <div className="min-w-0 lg:col-span-9">
 
       {/* =========================================================
          TAB 1: Homepage & About
@@ -1585,6 +1614,8 @@ export function AdminDashboard() {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
