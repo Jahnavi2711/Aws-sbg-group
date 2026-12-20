@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Calendar, Check, Clock, ExternalLink, MapPin, Search, X } from "lucide-react";
+import { Calendar, Check, Clock, ExternalLink, MapPin, Search, Users, X } from "lucide-react";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
@@ -46,6 +47,10 @@ export function EventsPage() {
       setRsvpBusyId(null);
     }
   };
+
+  const modalEvent = selectedEvent
+    ? data.events.find((e) => e.id === selectedEvent.id) ?? selectedEvent
+    : null;
 
   return (
     <div>
@@ -98,6 +103,8 @@ export function EventsPage() {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filtered.map((evt) => {
               const isRsvped = Boolean(memberUser?.rsvpEventIds.includes(evt.id));
+              const attendees = evt.registeredAttendees || [];
+              const registeredCount = evt.registeredCount ?? attendees.length;
               return (
                 <article key={evt.id} className="glass-card-hover flex flex-col overflow-hidden">
                   <div className="relative h-44 w-full overflow-hidden bg-navy-850">
@@ -125,7 +132,10 @@ export function EventsPage() {
                       <span className="rounded-full bg-aws-blue/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-aws-blue">
                         {evt.category}
                       </span>
-                      <span className="font-mono text-xs text-slate-400">{evt.capacityLabel}</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-xs text-aws-emerald">
+                        <Users className="h-3.5 w-3.5" />
+                        {registeredCount} Registered
+                      </span>
                     </div>
 
                     <h2 className="mt-3 font-display text-xl font-bold text-white">{evt.title}</h2>
@@ -144,6 +154,44 @@ export function EventsPage() {
                         <MapPin className="h-3.5 w-3.5 text-aws-purple" />
                         <span>{evt.venue}</span>
                       </div>
+                    </div>
+
+                    {/* Already Registered Preview (visible even before registering) */}
+                    <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-mono uppercase tracking-wider text-slate-400">
+                          Already Registered ({registeredCount})
+                        </span>
+                        <span className="font-mono text-slate-500">{evt.capacityLabel}</span>
+                      </div>
+                      {attendees.length > 0 ? (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {attendees.slice(0, 3).map((person, idx) => (
+                            <span
+                              key={`${evt.id}-att-${idx}`}
+                              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-navy-900/90 px-2 py-0.5 text-[11px] text-slate-200"
+                            >
+                              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-aws-orange/25 font-mono text-[9px] font-bold text-aws-orange">
+                                {person.name.charAt(0).toUpperCase()}
+                              </span>
+                              <span className="max-w-[110px] truncate">{person.name}</span>
+                            </span>
+                          ))}
+                          {attendees.length > 3 && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEvent(evt)}
+                              className="font-mono text-[11px] text-aws-blue hover:underline"
+                            >
+                              +{attendees.length - 3} more
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          No registrations yet — be the first to join!
+                        </p>
+                      )}
                     </div>
 
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -193,16 +241,18 @@ export function EventsPage() {
       </section>
 
       {/* Event Details Modal */}
-      {selectedEvent && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="event-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedEvent(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-        >
+      {modalEvent &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-modal-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedEvent(null);
+            }}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          >
           <div className="glass-card relative max-h-[90vh] w-full max-w-xl overflow-y-auto border-aws-blue/40 p-6 sm:p-8">
             <button
               type="button"
@@ -214,15 +264,15 @@ export function EventsPage() {
             </button>
 
             <span className="font-mono text-xs uppercase text-aws-orange">
-              {selectedEvent.category} • {selectedEvent.status}
+              {modalEvent.category} • {modalEvent.status}
             </span>
             <h2 id="event-modal-title" className="mt-2 font-display text-2xl font-bold text-white">
-              {selectedEvent.title}
+              {modalEvent.title}
             </h2>
             <div className="mt-4 h-48 w-full overflow-hidden rounded-xl border border-white/10 bg-navy-950">
               <img
-                src={selectedEvent.imageUrl || "/assets/placeholders/event-workshop.jpg"}
-                alt={selectedEvent.title}
+                src={modalEvent.imageUrl || "/assets/placeholders/event-workshop.jpg"}
+                alt={modalEvent.title}
                 onError={(e) => {
                   e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
                 }}
@@ -230,29 +280,89 @@ export function EventsPage() {
               />
             </div>
             <p className="mt-4 text-sm leading-relaxed text-slate-300">
-              {selectedEvent.description}
+              {modalEvent.description}
             </p>
 
-            {selectedEvent.highlights.length > 0 && (
+            {modalEvent.highlights.length > 0 && (
               <div className="mt-5">
                 <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-aws-blue">
                   Session Highlights
                 </h3>
                 <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
-                  {selectedEvent.highlights.map((h, i) => (
+                  {modalEvent.highlights.map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
                 </ul>
               </div>
             )}
 
+            {/* Full Registered Attendees List */}
+            <div className="mt-5 rounded-xl border border-white/10 bg-navy-950/60 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider text-aws-emerald">
+                  <Users className="h-4 w-4" />
+                  Registered Students ({modalEvent.registeredCount ?? 0})
+                </h3>
+                <span className="font-mono text-[11px] text-slate-400">
+                  {modalEvent.capacityLabel}
+                </span>
+              </div>
+              {(modalEvent.registeredAttendees || []).length > 0 ? (
+                <ul className="mt-3 max-h-40 space-y-2 overflow-y-auto pr-1 text-xs">
+                  {(modalEvent.registeredAttendees || []).map((person, idx) => (
+                    <li
+                      key={`${modalEvent.id}-modal-att-${idx}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2"
+                    >
+                      <span className="font-semibold text-white">{person.name}</span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        {person.department} • {person.year}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-xs text-slate-400">
+                  No students registered yet. Be the first to register!
+                </p>
+              )}
+            </div>
+
             <div className="mt-6 flex flex-wrap justify-end gap-3">
-              {selectedEvent.registrationUrl && selectedEvent.status === "upcoming" && (
+              {modalEvent.status === "upcoming" &&
+                (memberUser ? (
+                  <button
+                    type="button"
+                    disabled={rsvpBusyId === modalEvent.id}
+                    onClick={() => void handleRsvp(modalEvent.id)}
+                    className={
+                      memberUser.rsvpEventIds.includes(modalEvent.id)
+                        ? "inline-flex items-center gap-1.5 rounded-xl border border-aws-emerald/50 bg-aws-emerald/15 px-4 py-2 font-display text-xs font-bold text-aws-emerald"
+                        : "btn-aws-primary"
+                    }
+                  >
+                    {memberUser.rsvpEventIds.includes(modalEvent.id) ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Registered
+                      </>
+                    ) : rsvpBusyId === modalEvent.id ? (
+                      "Registering..."
+                    ) : (
+                      "Register"
+                    )}
+                  </button>
+                ) : (
+                  <Link to="/login" className="btn-aws-primary">
+                    Sign In to Register
+                  </Link>
+                ))}
+              {modalEvent.registrationUrl && modalEvent.status === "upcoming" && (
                 <a
-                  href={selectedEvent.registrationUrl}
-                  target={selectedEvent.registrationUrl.startsWith("http") ? "_blank" : undefined}
-                  rel={selectedEvent.registrationUrl.startsWith("http") ? "noopener noreferrer" : undefined}
-                  className="btn-aws-primary"
+                  href={modalEvent.registrationUrl}
+                  target={modalEvent.registrationUrl.startsWith("http") ? "_blank" : undefined}
+                  rel={modalEvent.registrationUrl.startsWith("http") ? "noopener noreferrer" : undefined}
+                  className="btn-aws-secondary"
                 >
                   External Reg Link
                   <ExternalLink className="h-4 w-4" />
@@ -267,8 +377,9 @@ export function EventsPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }

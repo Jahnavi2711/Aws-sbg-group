@@ -809,45 +809,110 @@ export function AdminDashboard() {
           </form>
 
           <div className="space-y-4 lg:col-span-7">
-            {overview.events.map((evt) => (
-              <div key={evt.id} className="glass-card flex items-start justify-between gap-4 p-5">
-                <div>
-                  <span className="font-mono text-xs text-aws-orange">
-                    {evt.status.toUpperCase()} • {evt.category} • {evt.date}
-                  </span>
-                  <h3 className="mt-1 font-display text-lg font-bold text-white">{evt.title}</h3>
-                  <p className="mt-1 text-xs text-slate-400">{evt.venue}</p>
-                </div>
-                {canEditCore && (
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingEventId(evt.id);
-                        const { id: _id, ...rest } = evt;
-                        setEventForm(rest);
-                        setEventHighlightsText(evt.highlights.join("\n"));
-                      }}
-                      className="rounded-lg border border-white/15 p-2 text-slate-300 hover:border-aws-blue"
-                      aria-label={`Edit ${evt.title}`}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await api.deleteEvent(evt.id);
-                        await syncAll("Event deleted.");
-                      }}
-                      className="rounded-lg border border-red-500/30 p-2 text-red-400 hover:bg-red-500/15"
-                      aria-label={`Delete ${evt.title}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+            <div className="glass-card flex flex-wrap items-center justify-between gap-3 border-aws-emerald/30 px-5 py-3.5">
+              <div className="flex items-center gap-2.5 text-sm">
+                <Users className="h-4 w-4 text-aws-emerald" />
+                <span className="font-semibold text-white">Event Registrations Summary</span>
               </div>
-            ))}
+              <span className="rounded-lg bg-aws-emerald/15 px-3 py-1 font-mono text-xs font-bold text-aws-emerald">
+                {(overview.memberUsers || []).reduce(
+                  (total, u) => total + (u.rsvpEventIds?.length || 0),
+                  0
+                )}{" "}
+                total registrations across {overview.events.length} events
+              </span>
+            </div>
+
+            {overview.events.map((evt) => {
+              const registeredUsers = (overview.memberUsers || []).filter((u) =>
+                u.rsvpEventIds.includes(evt.id)
+              );
+              return (
+                <div key={evt.id} className="glass-card space-y-3 p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-aws-orange">
+                          {evt.status.toUpperCase()} • {evt.category} • {evt.date}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
+                            registeredUsers.length > 0
+                              ? "bg-aws-emerald/20 text-aws-emerald"
+                              : "bg-white/10 text-slate-400"
+                          }`}
+                        >
+                          <Users className="h-3 w-3" />
+                          {registeredUsers.length} Registered
+                        </span>
+                      </div>
+                      <h3 className="mt-1 font-display text-lg font-bold text-white">{evt.title}</h3>
+                      <p className="mt-1 text-xs text-slate-400">{evt.venue}</p>
+                    </div>
+                    {canEditCore && (
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingEventId(evt.id);
+                            const {
+                              id: _id,
+                              registeredCount: _rc,
+                              registeredAttendees: _ra,
+                              ...rest
+                            } = evt;
+                            setEventForm(rest);
+                            setEventHighlightsText(evt.highlights.join("\n"));
+                          }}
+                          className="rounded-lg border border-white/15 p-2 text-slate-300 hover:border-aws-blue"
+                          aria-label={`Edit ${evt.title}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteEvent(evt.id);
+                            await syncAll("Event deleted.");
+                          }}
+                          className="rounded-lg border border-red-500/30 p-2 text-red-400 hover:bg-red-500/15"
+                          aria-label={`Delete ${evt.title}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Registered Users for this Event */}
+                  <div className="rounded-xl border border-white/10 bg-navy-950/60 p-3">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Registered Students ({registeredUsers.length})
+                    </p>
+                    {registeredUsers.length > 0 ? (
+                      <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto pr-1">
+                        {registeredUsers.map((u) => (
+                          <div
+                            key={`${evt.id}-${u.id}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs"
+                          >
+                            <span className="font-semibold text-white">{u.name}</span>
+                            <span className="font-mono text-[11px] text-aws-orange">{u.email}</span>
+                            <span className="font-mono text-[11px] text-slate-400">
+                              {u.department} • {u.year}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-xs text-slate-500">
+                        No students registered for this event yet.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

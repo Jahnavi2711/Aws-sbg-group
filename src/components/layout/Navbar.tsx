@@ -26,17 +26,32 @@ export function Navbar() {
           onClick={() => setOpen(false)}
           className="flex min-w-0 items-center gap-2.5 sm:gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-aws-blue"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-aws-orange/35 bg-aws-orange/10 sm:h-10 sm:w-10">
-            <svg viewBox="0 0 40 40" className="h-6 w-6 sm:h-7 sm:w-7" fill="none" aria-hidden="true">
+          <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl border border-aws-orange/45 bg-[#131921] shadow-inner shadow-aws-orange/10">
+            <svg viewBox="0 0 64 40" className="h-7 w-10" fill="none" aria-hidden="true">
+              <text
+                x="32"
+                y="21"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontWeight="800"
+                fontSize="20"
+                fontFamily="Plus Jakarta Sans, Inter, Arial, sans-serif"
+                letterSpacing="-0.5"
+              >
+                aws
+              </text>
               <path
-                d="M12.5 23.5C9.46 23.5 7 21.1 7 18.14C7 15.38 9.13 13.11 11.86 12.87C12.92 9.75 15.88 7.5 19.38 7.5C23.58 7.5 27.04 10.65 27.44 14.72C29.97 15.17 31.88 17.34 31.88 19.95C31.88 22.87 29.46 25.25 26.47 25.25H12.5V23.5Z"
-                fill="#FF9900"
+                d="M12 26.5C22.5 33.8 40.5 33.8 51.5 26.8"
+                stroke="#FF9900"
+                strokeWidth="2.8"
+                strokeLinecap="round"
               />
               <path
-                d="M10.5 29.2C16.2 32.6 23.8 32.6 29.5 29.2"
-                stroke="#00D4FF"
-                strokeWidth="2.4"
+                d="M46.5 24.8L52.8 25.9L50.8 31.8"
+                stroke="#FF9900"
+                strokeWidth="2.6"
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
             </svg>
           </span>

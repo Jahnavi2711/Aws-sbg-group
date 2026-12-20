@@ -126,10 +126,23 @@ app.get("/api/health", (_req, res) => {
 app.get("/api/universe", async (_req, res, next) => {
   try {
     const db = await readDatabase();
+    const members = db.memberUsers || [];
+    const enrichedEvents = db.events.map((evt) => {
+      const registered = members.filter((u) => (u.rsvpEventIds || []).includes(evt.id));
+      return {
+        ...evt,
+        registeredCount: registered.length,
+        registeredAttendees: registered.map((u) => ({
+          name: u.name,
+          department: u.department,
+          year: u.year,
+        })),
+      };
+    });
     res.json({
       homepage: db.homepage,
       about: db.about,
-      events: db.events,
+      events: enrichedEvents,
       announcements: db.announcements,
       speakers: db.speakers,
       team: db.team,

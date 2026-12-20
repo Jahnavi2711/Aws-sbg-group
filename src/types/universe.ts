@@ -39,6 +39,12 @@ export interface AboutContent {
   campusContext: string;
 }
 
+export interface EventAttendeeSummary {
+  name: string;
+  department: string;
+  year: string;
+}
+
 export interface EventItem {
   id: string;
   title: string;
@@ -53,6 +59,8 @@ export interface EventItem {
   imageUrl: string;
   capacityLabel: string;
   featured: boolean;
+  registeredCount?: number;
+  registeredAttendees?: EventAttendeeSummary[];
 }
 
 export interface AnnouncementItem {

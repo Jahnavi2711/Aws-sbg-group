@@ -74,10 +74,14 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
     setMemberUser(null);
   }, []);
 
-  const toggleEventRsvp = useCallback(async (eventId: string) => {
-    const res = await api.toggleEventRsvp(eventId);
-    setMemberUser(res.user);
-  }, []);
+  const toggleEventRsvp = useCallback(
+    async (eventId: string) => {
+      const res = await api.toggleEventRsvp(eventId);
+      setMemberUser(res.user);
+      await refreshUniverse();
+    },
+    [refreshUniverse]
+  );
 
   useEffect(() => {
     void refreshUniverse();
