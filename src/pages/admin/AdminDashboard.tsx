@@ -109,6 +109,21 @@ export function AdminDashboard() {
     void loadOverview();
   }, [loadOverview]);
 
+  useEffect(() => {
+    const syncOverview = () => {
+      if (document.visibilityState === "hidden") return;
+      void loadOverview();
+    };
+    window.addEventListener("focus", syncOverview);
+    document.addEventListener("visibilitychange", syncOverview);
+    const intervalId = window.setInterval(syncOverview, 12_000);
+    return () => {
+      window.removeEventListener("focus", syncOverview);
+      document.removeEventListener("visibilitychange", syncOverview);
+      window.clearInterval(intervalId);
+    };
+  }, [loadOverview]);
+
   const syncAll = async (msg: string) => {
     await Promise.all([loadOverview(), refreshUniverse()]);
     notify(msg);
@@ -814,25 +829,39 @@ export function AdminDashboard() {
                 <Users className="h-4 w-4 text-aws-emerald" />
                 <span className="font-semibold text-white">Event Registrations Summary</span>
               </div>
-              <span className="rounded-lg bg-aws-emerald/15 px-3 py-1 font-mono text-xs font-bold text-aws-emerald">
+              <div className="flex flex-wrap items-center gap-2">
                 {(() => {
                   const regs = overview.eventRegistrations || [];
+                  const activeRegs = regs.filter((r) => r.status !== "cancelled");
+                  const cancelledRegsAll = regs.filter((r) => r.status === "cancelled");
                   const legacyCount = (overview.memberUsers || []).reduce((acc, u) => {
                     const missing = (u.rsvpEventIds || []).filter(
-                      (eid) => !regs.some((r) => r.eventId === eid && r.userId === u.id)
+                      (eid) => !activeRegs.some((r) => r.eventId === eid && r.userId === u.id)
                     );
                     return acc + missing.length;
                   }, 0);
-                  return regs.length + legacyCount;
-                })()}{" "}
-                total registrations across {overview.events.length} events
-              </span>
+                  return (
+                    <>
+                      <span className="rounded-lg bg-aws-emerald/15 px-3 py-1 font-mono text-xs font-bold text-aws-emerald">
+                        {activeRegs.length + legacyCount} active
+                      </span>
+                      {cancelledRegsAll.length > 0 && (
+                        <span className="rounded-lg bg-amber-500/15 px-3 py-1 font-mono text-xs font-bold text-amber-300">
+                          {cancelledRegsAll.length} cancelled
+                        </span>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
             </div>
 
             {overview.events.map((evt) => {
-              const detailedRegs = (overview.eventRegistrations || []).filter(
+              const allEventRegs = (overview.eventRegistrations || []).filter(
                 (r) => r.eventId === evt.id
               );
+              const detailedRegs = allEventRegs.filter((r) => r.status !== "cancelled");
+              const cancelledRegs = allEventRegs.filter((r) => r.status === "cancelled");
               const regUserIds = new Set(detailedRegs.map((r) => r.userId));
               const legacyUsers = (overview.memberUsers || []).filter(
                 (u) => u.rsvpEventIds.includes(evt.id) && !regUserIds.has(u.id)
@@ -857,6 +886,11 @@ export function AdminDashboard() {
                           <Users className="h-3 w-3" />
                           {totalRegistered} Registered
                         </span>
+                        {cancelledRegs.length > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                            {cancelledRegs.length} Cancelled
+                          </span>
+                        )}
                       </div>
                       <h3 className="mt-1 font-display text-lg font-bold text-white">{evt.title}</h3>
                       <p className="mt-1 text-xs text-slate-400">{evt.venue}</p>
@@ -896,7 +930,7 @@ export function AdminDashboard() {
                     )}
                   </div>
 
-                  {/* Registered Users & Submitted Form Details */}
+                  {/* Active Registered Students */}
                   <div className="rounded-xl border border-white/10 bg-navy-950/60 p-3">
                     <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Registered Students ({totalRegistered})
@@ -936,13 +970,15 @@ export function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  await api.deleteAdminRegistration(reg.id);
-                                  await syncAll("Registration removed.");
+                                  await api.deleteAdminRegistration(reg.id, false);
+                                  await syncAll("Student registration cancelled by admin.");
                                 }}
-                                aria-label={`Remove registration ${reg.id}`}
-                                className="rounded-lg border border-red-500/30 p-1.5 text-red-400 hover:bg-red-500/15"
+                                title="Cancel this student's registration"
+                                aria-label={`Cancel registration ${reg.id}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 font-mono text-[11px] text-red-300 hover:bg-red-500/20"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <X className="h-3.5 w-3.5" />
+                                Cancel
                               </button>
                             )}
                           </div>
@@ -962,8 +998,68 @@ export function AdminDashboard() {
                       </div>
                     ) : (
                       <p className="mt-1 text-xs text-slate-500">
-                        No students registered for this event yet.
+                        No active registrations for this event.
                       </p>
+                    )}
+
+                    {/* Cancelled Registrations Log (by Student or Admin) */}
+                    {cancelledRegs.length > 0 && (
+                      <div className="mt-3 border-t border-white/10 pt-2.5">
+                        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                          Cancelled Registrations ({cancelledRegs.length})
+                        </p>
+                        <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                          {cancelledRegs.map((reg) => {
+                            const byAdmin = reg.cancelledBy === "admin";
+                            return (
+                              <div
+                                key={`cancelled-${reg.id}`}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-navy-900/70 px-3 py-2 text-xs"
+                              >
+                                <div className="space-y-0.5">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-mono text-[10px] text-slate-400">
+                                      {reg.id}
+                                    </span>
+                                    <span className="font-semibold text-slate-200 line-through decoration-slate-500">
+                                      {reg.fullName}
+                                    </span>
+                                    <span
+                                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                        byAdmin
+                                          ? "bg-red-500/20 text-red-300"
+                                          : "bg-amber-500/20 text-amber-300"
+                                      }`}
+                                    >
+                                      {byAdmin ? "Cancelled by Admin" : "Cancelled by Student"}
+                                    </span>
+                                  </div>
+                                  <p className="font-mono text-[11px] text-slate-400">
+                                    {reg.email} • {reg.department} • {reg.year}
+                                    {reg.cancelledAt
+                                      ? ` • ${new Date(reg.cancelledAt).toLocaleString()}`
+                                      : ""}
+                                  </p>
+                                </div>
+                                {canEditCore && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await api.deleteAdminRegistration(reg.id, true);
+                                      await syncAll("Cancelled registration log dismissed.");
+                                    }}
+                                    title="Dismiss log entry"
+                                    aria-label={`Dismiss cancelled log ${reg.id}`}
+                                    className="rounded-lg border border-white/10 p-1.5 text-slate-400 hover:border-red-400 hover:text-red-300"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>

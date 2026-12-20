@@ -172,6 +172,9 @@ export interface EventRegistrationRecord {
   rollNumber?: string;
   experienceLevel: "Beginner" | "Intermediate" | "Advanced";
   notes?: string;
+  status?: "registered" | "cancelled";
+  cancelledBy?: "student" | "admin";
+  cancelledAt?: string;
   createdAt: string;
 }
 

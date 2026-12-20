@@ -125,8 +125,11 @@ export const api = {
     }>(`/api/events/${eventId}/register`, {
       method: "DELETE",
     }),
-  deleteAdminRegistration: (regId: string) =>
-    request<{ ok: boolean }>(`/api/admin/registrations/${regId}`, { method: "DELETE" }),
+  deleteAdminRegistration: (regId: string, permanent = false) =>
+    request<{ ok: boolean }>(
+      `/api/admin/registrations/${regId}${permanent ? "?permanent=true" : ""}`,
+      { method: "DELETE" }
+    ),
   toggleEventRsvp: (eventId: string) =>
     request<{ ok: boolean; user: MemberUser }>(`/api/users/rsvp/${eventId}`, {
       method: "POST",

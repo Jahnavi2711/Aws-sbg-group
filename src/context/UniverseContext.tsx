@@ -134,6 +134,22 @@ export function UniverseProvider({ children }: { children: React.ReactNode }) {
     void refreshMemberSession();
   }, [refreshUniverse, refreshSession, refreshMemberSession]);
 
+  useEffect(() => {
+    const syncState = () => {
+      if (document.visibilityState === "hidden") return;
+      void refreshUniverse();
+      void refreshMemberSession();
+    };
+    window.addEventListener("focus", syncState);
+    document.addEventListener("visibilitychange", syncState);
+    const intervalId = window.setInterval(syncState, 12_000);
+    return () => {
+      window.removeEventListener("focus", syncState);
+      document.removeEventListener("visibilitychange", syncState);
+      window.clearInterval(intervalId);
+    };
+  }, [refreshUniverse, refreshMemberSession]);
+
   return (
     <UniverseContext.Provider
       value={{

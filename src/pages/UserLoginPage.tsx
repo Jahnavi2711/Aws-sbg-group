@@ -142,7 +142,9 @@ export function UserLoginPage() {
                   (data?.events || [])
                     .filter((e) => memberUser.rsvpEventIds.includes(e.id))
                     .map((evt) => {
-                      const reg = myRegistrations.find((r) => r.eventId === evt.id);
+                      const reg = myRegistrations.find(
+                        (r) => r.eventId === evt.id && r.status !== "cancelled"
+                      );
                       return (
                         <div
                           key={evt.id}
@@ -183,6 +185,53 @@ export function UserLoginPage() {
                     })
                 )}
               </div>
+
+              {myRegistrations.some((r) => r.status === "cancelled") && (
+                <div className="mt-7 border-t border-white/10 pt-5">
+                  <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-slate-300">
+                    Cancelled Registrations
+                  </h3>
+                  <div className="mt-3 space-y-2.5">
+                    {myRegistrations
+                      .filter((r) => r.status === "cancelled")
+                      .map((reg) => {
+                        const evt = (data?.events || []).find((e) => e.id === reg.eventId);
+                        const byAdmin = reg.cancelledBy === "admin";
+                        return (
+                          <div
+                            key={reg.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-navy-950/50 px-4 py-3 text-xs"
+                          >
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-[10px] text-slate-400">
+                                  {reg.id}
+                                </span>
+                                <span
+                                  className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                    byAdmin
+                                      ? "bg-red-500/20 text-red-300"
+                                      : "bg-amber-500/20 text-amber-300"
+                                  }`}
+                                >
+                                  {byAdmin ? "Cancelled by Admin" : "Cancelled by You"}
+                                </span>
+                              </div>
+                              <p className="mt-1 font-semibold text-white">
+                                {evt?.title || reg.eventId}
+                              </p>
+                            </div>
+                            <span className="font-mono text-[11px] text-slate-400">
+                              {reg.cancelledAt
+                                ? new Date(reg.cancelledAt).toLocaleString()
+                                : new Date(reg.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         ) : (

@@ -130,7 +130,9 @@ app.get("/api/universe", async (_req, res, next) => {
     const members = db.memberUsers || [];
     const registrations = db.eventRegistrations || [];
     const enrichedEvents = db.events.map((evt) => {
-      const eventRegs = registrations.filter((r) => r.eventId === evt.id);
+      const eventRegs = registrations.filter(
+        (r) => r.eventId === evt.id && r.status !== "cancelled"
+      );
       const regUserIds = new Set(eventRegs.map((r) => r.userId));
       const legacyMembers = members.filter(
         (u) => (u.rsvpEventIds || []).includes(evt.id) && !regUserIds.has(u.id)
@@ -416,7 +418,7 @@ app.post("/api/events/:eventId/register", requireMemberAuth, async (req: MemberR
 
       if (!db.eventRegistrations) db.eventRegistrations = [];
       const alreadyExists = db.eventRegistrations.some(
-        (r) => r.eventId === eventId && r.userId === userId
+        (r) => r.eventId === eventId && r.userId === userId && r.status !== "cancelled"
       );
       if (alreadyExists) {
         return { status: 409 as const, error: "You are already registered for this event." };
@@ -434,6 +436,7 @@ app.post("/api/events/:eventId/register", requireMemberAuth, async (req: MemberR
         rollNumber: rollNumber.slice(0, 40) || undefined,
         experienceLevel: experienceLevel as EventRegistrationRecord["experienceLevel"],
         notes: notes.slice(0, 1000) || undefined,
+        status: "registered",
         createdAt: new Date().toISOString(),
       };
 
@@ -475,9 +478,36 @@ app.delete("/api/events/:eventId/register", requireMemberAuth, async (req: Membe
       const member = (db.memberUsers || []).find((u) => u.id === userId);
       if (!member) return { error: "Member account not found." as const };
 
-      db.eventRegistrations = (db.eventRegistrations || []).filter(
-        (r) => !(r.eventId === eventId && r.userId === userId)
-      );
+      const now = new Date().toISOString();
+      if (!db.eventRegistrations) db.eventRegistrations = [];
+      let matched = false;
+      db.eventRegistrations.forEach((r) => {
+        if (r.eventId === eventId && r.userId === userId && r.status !== "cancelled") {
+          r.status = "cancelled";
+          r.cancelledBy = "student";
+          r.cancelledAt = now;
+          matched = true;
+        }
+      });
+
+      if (!matched && member.rsvpEventIds.includes(eventId)) {
+        db.eventRegistrations.unshift({
+          id: `REG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+          eventId,
+          userId,
+          fullName: member.name,
+          email: member.email,
+          department: member.department,
+          year: member.year,
+          phone: "-",
+          experienceLevel: "Beginner",
+          status: "cancelled",
+          cancelledBy: "student",
+          cancelledAt: now,
+          createdAt: now,
+        });
+      }
+
       member.rsvpEventIds = member.rsvpEventIds.filter((id) => id !== eventId);
 
       return {
@@ -621,14 +651,22 @@ app.delete(
   async (req, res, next) => {
     try {
       const regId = String(req.params.id);
+      const permanent = req.query.permanent === "true";
       const ok = await mutateDatabase((db) => {
         if (!db.eventRegistrations) return false;
         const idx = db.eventRegistrations.findIndex((r) => r.id === regId);
         if (idx === -1) return false;
-        const [removed] = db.eventRegistrations.splice(idx, 1);
-        const member = (db.memberUsers || []).find((u) => u.id === removed.userId);
+        const record = db.eventRegistrations[idx];
+        const member = (db.memberUsers || []).find((u) => u.id === record.userId);
         if (member) {
-          member.rsvpEventIds = member.rsvpEventIds.filter((eid) => eid !== removed.eventId);
+          member.rsvpEventIds = member.rsvpEventIds.filter((eid) => eid !== record.eventId);
+        }
+        if (permanent) {
+          db.eventRegistrations.splice(idx, 1);
+        } else {
+          record.status = "cancelled";
+          record.cancelledBy = "admin";
+          record.cancelledAt = new Date().toISOString();
         }
         return true;
       });
@@ -654,8 +692,37 @@ app.delete(
         if (!db.memberUsers) return false;
         const idx = db.memberUsers.findIndex((u) => u.id === id);
         if (idx === -1) return false;
-        db.memberUsers.splice(idx, 1);
-        db.eventRegistrations = (db.eventRegistrations || []).filter((r) => r.userId !== id);
+        const [removedUser] = db.memberUsers.splice(idx, 1);
+        const now = new Date().toISOString();
+        if (!db.eventRegistrations) db.eventRegistrations = [];
+        let hadRecord = false;
+        db.eventRegistrations.forEach((r) => {
+          if (r.userId === id && r.status !== "cancelled") {
+            r.status = "cancelled";
+            r.cancelledBy = "admin";
+            r.cancelledAt = now;
+            hadRecord = true;
+          }
+        });
+        if (!hadRecord && (removedUser.rsvpEventIds || []).length > 0) {
+          for (const eid of removedUser.rsvpEventIds) {
+            db.eventRegistrations.unshift({
+              id: `REG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+              eventId: eid,
+              userId: removedUser.id,
+              fullName: removedUser.name,
+              email: removedUser.email,
+              department: removedUser.department,
+              year: removedUser.year,
+              phone: "-",
+              experienceLevel: "Beginner",
+              status: "cancelled",
+              cancelledBy: "admin",
+              cancelledAt: now,
+              createdAt: now,
+            });
+          }
+        }
         return true;
       });
       if (!ok) {

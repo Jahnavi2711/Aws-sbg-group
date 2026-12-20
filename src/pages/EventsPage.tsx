@@ -127,7 +127,11 @@ export function EventsPage() {
     ? data.events.find((e) => e.id === registerModalEvent.id) ?? registerModalEvent
     : null;
   const existingRegistration = activeRegEvent
-    ? myRegistrations.find((r) => r.eventId === activeRegEvent.id) || regSuccess
+    ? myRegistrations.find((r) => r.eventId === activeRegEvent.id && r.status !== "cancelled") ||
+      regSuccess
+    : null;
+  const cancelledRegistration = activeRegEvent
+    ? myRegistrations.find((r) => r.eventId === activeRegEvent.id && r.status === "cancelled")
     : null;
   const isActiveEventRegistered = Boolean(
     activeRegEvent && memberUser?.rsvpEventIds.includes(activeRegEvent.id)
@@ -275,6 +279,29 @@ export function EventsPage() {
                       )}
                     </div>
 
+                      {(() => {
+                        const latestCancelled = !isRsvped
+                          ? myRegistrations.find(
+                              (r) => r.eventId === evt.id && r.status === "cancelled"
+                            )
+                          : null;
+                        if (!latestCancelled) return null;
+                        const byAdmin = latestCancelled.cancelledBy === "admin";
+                        return (
+                          <div
+                            className={`mt-3 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] ${
+                              byAdmin
+                                ? "border-red-500/40 bg-red-500/10 text-red-200"
+                                : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                            }`}
+                          >
+                            {byAdmin
+                              ? "Your registration was cancelled by Admin"
+                              : "You cancelled your registration"}
+                          </div>
+                        );
+                      })()}
+
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2 pt-1">
                       <button
                         type="button"
@@ -300,6 +327,10 @@ export function EventsPage() {
                                 <Check className="h-3.5 w-3.5" />
                                 Registered • View Pass
                               </>
+                            ) : myRegistrations.some(
+                                (r) => r.eventId === evt.id && r.status === "cancelled"
+                              ) ? (
+                              "Re-Register"
                             ) : (
                               "Register Now"
                             )}
@@ -494,6 +525,25 @@ export function EventsPage() {
                   {activeRegEvent.registeredCount ?? 0} already registered
                 </span>
               </p>
+
+              {!isActiveEventRegistered && !regSuccess && cancelledRegistration && (
+                <div
+                  role="status"
+                  className={`mt-4 rounded-xl border p-3 text-xs ${
+                    cancelledRegistration.cancelledBy === "admin"
+                      ? "border-red-500/40 bg-red-500/10 text-red-200"
+                      : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                  }`}
+                >
+                  Previous registration (
+                  <strong className="font-mono">{cancelledRegistration.id}</strong>) was cancelled{" "}
+                  {cancelledRegistration.cancelledBy === "admin" ? "by Admin" : "by you"}
+                  {cancelledRegistration.cancelledAt
+                    ? ` on ${new Date(cancelledRegistration.cancelledAt).toLocaleString()}`
+                    : ""}
+                  . You can submit a new registration below.
+                </div>
+              )}
 
               {regError && (
                 <div
