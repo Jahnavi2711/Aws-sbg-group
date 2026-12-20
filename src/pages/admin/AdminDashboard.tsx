@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Calendar,
   Check,
@@ -59,13 +60,18 @@ export function AdminDashboard() {
 
   useEffect(() => {
     if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setDrawerOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [drawerOpen]);
 
   const canEditCore = Boolean(user);
@@ -304,89 +310,93 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Offcanvas Vertical Admin Navbar */}
-      <div
-        className={`fixed inset-0 z-50 transition-opacity duration-300 ${
-          drawerOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        aria-hidden={!drawerOpen}
-      >
-        <div
-          onClick={() => setDrawerOpen(false)}
-          className="absolute inset-0 bg-navy-950/75 backdrop-blur-sm"
-        />
-
-        <aside
-          id="admin-offcanvas-nav"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Admin Tasks Navigation"
-          className={`relative flex h-full w-80 max-w-[85vw] flex-col border-r border-white/15 bg-navy-950/95 p-4 shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out ${
-            drawerOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
-            <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-aws-orange">
-                Admin Tasks
-              </p>
-              <p className="text-xs text-slate-400">Select a CMS section</p>
-            </div>
-            <button
-              type="button"
+      {/* Offcanvas Vertical Admin Navbar (portaled to body so Navbar/Footer never overlap it) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className={`fixed inset-0 z-[90] transition-opacity duration-300 ${
+              drawerOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+            }`}
+            aria-hidden={!drawerOpen}
+          >
+            <div
               onClick={() => setDrawerOpen(false)}
-              aria-label="Close admin tasks menu"
-              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-300 transition hover:border-aws-orange/50 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+              className="absolute inset-0 bg-navy-950/75 backdrop-blur-sm"
+            />
 
-          <nav aria-label="Admin sections" className="flex flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
-            {TABS.map((t) => {
-              const active = tab === t.id;
-              return (
+            <aside
+              id="admin-offcanvas-nav"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Admin Tasks Navigation"
+              className={`relative flex h-dvh w-80 max-w-[85vw] flex-col border-r border-white/15 bg-navy-950/95 p-4 text-slate-100 shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out ${
+                drawerOpen ? "translate-x-0" : "-translate-x-full"
+              }`}
+            >
+              <div className="mb-3 flex shrink-0 items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-aws-orange">
+                    Admin Tasks
+                  </p>
+                  <p className="text-xs text-slate-400">Select a CMS section</p>
+                </div>
                 <button
-                  key={t.id}
                   type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => {
-                    setTab(t.id);
-                    setDrawerOpen(false);
-                  }}
-                  className={`group flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
-                    active
-                      ? "border-aws-orange/60 bg-gradient-to-r from-aws-orange/20 via-aws-orange/10 to-aws-blue/10 text-white shadow-[inset_3px_0_0_0_#FF9900]"
-                      : "border-transparent bg-transparent text-slate-300 hover:border-white/10 hover:bg-white/5 hover:text-white"
-                  }`}
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close admin tasks menu"
+                  className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-300 transition hover:border-aws-orange/50 hover:text-white"
                 >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={
-                        active ? "text-aws-orange" : "text-slate-400 group-hover:text-aws-blue"
-                      }
-                    >
-                      {t.icon}
-                    </span>
-                    <span className="truncate">{t.label}</span>
-                  </span>
-                  {typeof t.count === "number" && (
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] ${
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <nav aria-label="Admin sections" className="flex flex-1 flex-col gap-1 overflow-y-auto pr-1">
+                {TABS.map((t) => {
+                  const active = tab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setTab(t.id);
+                        setDrawerOpen(false);
+                      }}
+                      className={`group flex w-full shrink-0 items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2 text-left text-sm font-semibold transition-all ${
                         active
-                          ? "bg-aws-orange font-bold text-navy-950"
-                          : "bg-white/10 text-slate-300"
+                          ? "border-aws-orange/60 bg-gradient-to-r from-aws-orange/20 via-aws-orange/10 to-aws-blue/10 text-white shadow-[inset_3px_0_0_0_#FF9900]"
+                          : "border-transparent bg-transparent text-slate-300 hover:border-white/10 hover:bg-white/5 hover:text-white"
                       }`}
                     >
-                      {t.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-      </div>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={
+                            active ? "text-aws-orange" : "text-slate-400 group-hover:text-aws-blue"
+                          }
+                        >
+                          {t.icon}
+                        </span>
+                        <span className="truncate">{t.label}</span>
+                      </span>
+                      {typeof t.count === "number" && (
+                        <span
+                          className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] ${
+                            active
+                              ? "bg-aws-orange font-bold text-navy-950"
+                              : "bg-white/10 text-slate-300"
+                          }`}
+                        >
+                          {t.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+          </div>,
+          document.body
+        )}
 
       {/* =========================================================
          TAB 1: Homepage & About
