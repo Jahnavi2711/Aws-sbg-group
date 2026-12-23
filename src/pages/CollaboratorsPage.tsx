@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { CheckCircle2, ExternalLink, Handshake, Send } from "lucide-react";
+import { ClickableImage } from "../components/common/ClickableImage";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
@@ -82,9 +83,11 @@ export function CollaboratorsPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-3.5">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-navy-850">
-                          <img
-                            src={col.logoUrl || "/assets/placeholders/partner-emblem.jpg"}
+                          <ClickableImage
+                            src={col.logoUrl}
+                            fallbackSrc="/assets/placeholders/partner-emblem.jpg"
                             alt={col.name}
+                            caption={`${col.name} (${col.tier})`}
                             className="h-full w-full object-cover"
                           />
                         </div>

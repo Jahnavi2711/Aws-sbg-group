@@ -1,4 +1,5 @@
 import { Globe, Github, Linkedin, Twitter } from "lucide-react";
+import { ClickableImage } from "../components/common/ClickableImage";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
@@ -31,9 +32,11 @@ export function SpeakersPage() {
               <article key={spk.id} className="glass-card-hover flex flex-col p-6 sm:p-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-aws-blue/30 bg-navy-850">
-                    <img
-                      src={spk.imageUrl || "/assets/placeholders/avatar-member.jpg"}
+                    <ClickableImage
+                      src={spk.imageUrl}
+                      fallbackSrc="/assets/placeholders/avatar-member.jpg"
                       alt={spk.name}
+                      caption={`${spk.name} — ${spk.role}`}
                       className="h-full w-full object-cover"
                     />
                   </div>

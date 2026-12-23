@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Github, GraduationCap, Linkedin, Mail, Users } from "lucide-react";
+import { ClickableImage } from "../components/common/ClickableImage";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
@@ -31,9 +32,11 @@ function TeamCard({ member, badgeClass }: { member: TeamMemberItem; badgeClass: 
     <article className="glass-card-hover flex flex-col p-6">
       <div className="flex items-start gap-4">
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-navy-850">
-          <img
-            src={member.imageUrl || "/assets/placeholders/avatar-member.jpg"}
+          <ClickableImage
+            src={member.imageUrl}
+            fallbackSrc="/assets/placeholders/avatar-member.jpg"
             alt={member.name}
+            caption={`${member.name} — ${member.role}`}
             className="h-full w-full object-cover"
           />
         </div>

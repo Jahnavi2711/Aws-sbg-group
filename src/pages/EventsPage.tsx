@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Calendar, Check, CheckCircle2, Clock, ExternalLink, MapPin, Search, Ticket, Users, X } from "lucide-react";
+import { ClickableImage } from "../components/common/ClickableImage";
 import { PageHeader } from "../components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
@@ -193,13 +194,11 @@ export function EventsPage() {
               return (
                 <article key={evt.id} className="glass-card-hover flex flex-col overflow-hidden">
                   <div className="relative h-44 w-full overflow-hidden bg-navy-850">
-                    <img
-                      src={evt.imageUrl || "/assets/placeholders/event-workshop.jpg"}
+                    <ClickableImage
+                      src={evt.imageUrl}
+                      fallbackSrc="/assets/placeholders/event-workshop.jpg"
                       alt={evt.title}
-                      onError={(e) => {
-                        e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
-                      }}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     <span
                       className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${
@@ -379,12 +378,10 @@ export function EventsPage() {
               {modalEvent.title}
             </h2>
             <div className="mt-4 h-48 w-full overflow-hidden rounded-xl border border-white/10 bg-navy-950">
-              <img
-                src={modalEvent.imageUrl || "/assets/placeholders/event-workshop.jpg"}
+              <ClickableImage
+                src={modalEvent.imageUrl}
+                fallbackSrc="/assets/placeholders/event-workshop.jpg"
                 alt={modalEvent.title}
-                onError={(e) => {
-                  e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
-                }}
                 className="h-full w-full object-cover"
               />
             </div>

@@ -19,6 +19,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { ClickableImage } from "../../components/common/ClickableImage";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useUniverse } from "../../context/UniverseContext";
 import { api } from "../../lib/api";
@@ -767,12 +768,10 @@ export function AdminDashboard() {
               </div>
               {eventForm.imageUrl && (
                 <div className="mt-2 h-24 w-full overflow-hidden rounded-xl border border-white/10 bg-navy-950">
-                  <img
+                  <ClickableImage
                     src={eventForm.imageUrl}
+                    fallbackSrc="/assets/placeholders/event-workshop.jpg"
                     alt="Event preview"
-                    onError={(e) => {
-                      e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
-                    }}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -1468,12 +1467,10 @@ export function AdminDashboard() {
               </div>
               {teamForm.imageUrl && (
                 <div className="mt-2 h-20 w-20 overflow-hidden rounded-xl border border-white/10 bg-navy-950">
-                  <img
+                  <ClickableImage
                     src={teamForm.imageUrl}
+                    fallbackSrc="/assets/placeholders/avatar-member.jpg"
                     alt="Profile preview"
-                    onError={(e) => {
-                      e.currentTarget.src = "/assets/placeholders/avatar-member.jpg";
-                    }}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -1538,9 +1535,11 @@ export function AdminDashboard() {
                 <div key={m.id} className="glass-card flex items-start justify-between gap-4 p-5">
                   <div className="flex items-start gap-3.5">
                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-navy-950">
-                      <img
-                        src={m.imageUrl || "/assets/placeholders/avatar-member.jpg"}
+                      <ClickableImage
+                        src={m.imageUrl}
+                        fallbackSrc="/assets/placeholders/avatar-member.jpg"
                         alt={m.name}
+                        caption={`${m.name} — ${m.role}`}
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -1674,12 +1673,10 @@ export function AdminDashboard() {
               </div>
               {collabForm.logoUrl && (
                 <div className="mt-2 h-20 w-20 overflow-hidden rounded-xl border border-white/10 bg-navy-950">
-                  <img
+                  <ClickableImage
                     src={collabForm.logoUrl}
+                    fallbackSrc="/assets/placeholders/partner-emblem.jpg"
                     alt="Collaborator logo preview"
-                    onError={(e) => {
-                      e.currentTarget.src = "/assets/placeholders/partner-emblem.jpg";
-                    }}
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -1723,9 +1720,11 @@ export function AdminDashboard() {
               <div key={col.id} className="glass-card flex items-start justify-between gap-4 p-5">
                 <div className="flex items-start gap-3.5">
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-navy-950">
-                    <img
-                      src={col.logoUrl || "/assets/placeholders/partner-emblem.jpg"}
+                    <ClickableImage
+                      src={col.logoUrl}
+                      fallbackSrc="/assets/placeholders/partner-emblem.jpg"
                       alt={col.name}
+                      caption={`${col.name} (${col.tier})`}
                       className="h-full w-full object-cover"
                     />
                   </div>

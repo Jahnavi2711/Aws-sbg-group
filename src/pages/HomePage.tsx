@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { CloudUniverseExperience } from "../components/three/CloudUniverseExperience";
+import { ClickableImage } from "../components/common/ClickableImage";
 import { ErrorState, LoadingState, useSeoTitle } from "../components/common/StateViews";
 import { useUniverse } from "../context/UniverseContext";
 
@@ -261,12 +262,10 @@ export function HomePage() {
             {upcomingEvents.map((evt) => (
               <article key={evt.id} className="glass-card-hover flex flex-col overflow-hidden">
                 <div className="h-40 w-full overflow-hidden bg-navy-850">
-                  <img
-                    src={evt.imageUrl || "/assets/placeholders/event-workshop.jpg"}
+                  <ClickableImage
+                    src={evt.imageUrl}
+                    fallbackSrc="/assets/placeholders/event-workshop.jpg"
                     alt={evt.title}
-                    onError={(e) => {
-                      e.currentTarget.src = "/assets/placeholders/event-workshop.jpg";
-                    }}
                     className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                   />
                 </div>
