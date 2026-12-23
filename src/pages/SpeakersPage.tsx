@@ -31,7 +31,7 @@ export function SpeakersPage() {
             {data.speakers.map((spk) => (
               <article key={spk.id} className="glass-card-hover flex flex-col p-6 sm:p-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-aws-blue/30 bg-navy-850">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-aws-blue/30 bg-navy-850">
                     <ClickableImage
                       src={spk.imageUrl}
                       fallbackSrc="/assets/placeholders/avatar-member.jpg"

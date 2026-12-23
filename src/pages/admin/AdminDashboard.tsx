@@ -1466,7 +1466,7 @@ export function AdminDashboard() {
                 </label>
               </div>
               {teamForm.imageUrl && (
-                <div className="mt-2 h-20 w-20 overflow-hidden rounded-xl border border-white/10 bg-navy-950">
+                <div className="mt-2 h-20 w-20 overflow-hidden rounded-full border border-white/10 bg-navy-950">
                   <ClickableImage
                     src={teamForm.imageUrl}
                     fallbackSrc="/assets/placeholders/avatar-member.jpg"
@@ -1534,7 +1534,7 @@ export function AdminDashboard() {
               .map((m) => (
                 <div key={m.id} className="glass-card flex items-start justify-between gap-4 p-5">
                   <div className="flex items-start gap-3.5">
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-navy-950">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/15 bg-navy-950">
                       <ClickableImage
                         src={m.imageUrl}
                         fallbackSrc="/assets/placeholders/avatar-member.jpg"
@@ -1672,7 +1672,7 @@ export function AdminDashboard() {
                 </label>
               </div>
               {collabForm.logoUrl && (
-                <div className="mt-2 h-20 w-20 overflow-hidden rounded-xl border border-white/10 bg-navy-950">
+                <div className="mt-2 h-20 w-20 overflow-hidden rounded-full border border-white/10 bg-navy-950">
                   <ClickableImage
                     src={collabForm.logoUrl}
                     fallbackSrc="/assets/placeholders/partner-emblem.jpg"
@@ -1719,7 +1719,7 @@ export function AdminDashboard() {
             {overview.collaborators.map((col) => (
               <div key={col.id} className="glass-card flex items-start justify-between gap-4 p-5">
                 <div className="flex items-start gap-3.5">
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-navy-950">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/15 bg-navy-950">
                     <ClickableImage
                       src={col.logoUrl}
                       fallbackSrc="/assets/placeholders/partner-emblem.jpg"

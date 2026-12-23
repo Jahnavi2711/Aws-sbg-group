@@ -31,7 +31,7 @@ function TeamCard({ member, badgeClass }: { member: TeamMemberItem; badgeClass: 
   return (
     <article className="glass-card-hover flex flex-col p-6">
       <div className="flex items-start gap-4">
-        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-navy-850">
+        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-white/15 bg-navy-850">
           <ClickableImage
             src={member.imageUrl}
             fallbackSrc="/assets/placeholders/avatar-member.jpg"

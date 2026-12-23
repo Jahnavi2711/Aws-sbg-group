@@ -82,7 +82,7 @@ export function CollaboratorsPage() {
                   <article key={col.id} className="glass-card-hover p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-3.5">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-navy-850">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-navy-850">
                           <ClickableImage
                             src={col.logoUrl}
                             fallbackSrc="/assets/placeholders/partner-emblem.jpg"
