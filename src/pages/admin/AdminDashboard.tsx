@@ -2,11 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Calendar,
-  Check,
-  Copy,
   FileText,
   Handshake,
-  Image as ImageIcon,
   LogOut,
   Mail,
   Megaphone,
@@ -44,8 +41,7 @@ type AdminTab =
   | "collaborators"
   | "inquiries"
   | "contacts"
-  | "users"
-  | "media";
+  | "users";
 
 export function AdminDashboard() {
   const { user, logout, refreshUniverse } = useUniverse();
@@ -56,7 +52,6 @@ export function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -127,6 +122,25 @@ export function AdminDashboard() {
   const syncAll = async (msg: string) => {
     await Promise.all([loadOverview(), refreshUniverse()]);
     notify(msg);
+  };
+
+  const uploadAssetImage = async (
+    file: File,
+    onUploaded: (url: string) => void,
+    successMessage: string
+  ) => {
+    setUploadingMedia(true);
+    setActionError(null);
+    try {
+      const saved = await api.uploadMedia(file);
+      onUploaded(saved.url);
+      await Promise.all([loadOverview(), refreshUniverse()]);
+      notify(successMessage);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploadingMedia(false);
+    }
   };
 
   // Wrap forms cleanly using runAction where needed
@@ -242,7 +256,6 @@ export function AdminDashboard() {
     { id: "inquiries", label: "Partner Inquiries", icon: <Handshake className="h-4 w-4" />, count: overview.collaboratorInquiries.length },
     { id: "contacts", label: "Contact Inbox", icon: <Mail className="h-4 w-4" />, count: overview.contactMessages.length },
     { id: "users", label: "Users & Logins", icon: <UserCheck className="h-4 w-4" />, count: (overview.memberUsers || []).length },
-    { id: "media", label: "Media & Images", icon: <ImageIcon className="h-4 w-4" />, count: overview.media.length },
   ];
 
   const activeTab = TABS.find((t) => t.id === tab) ?? TABS[0];
@@ -741,37 +754,15 @@ export function AdminDashboard() {
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
-                        setUploadingMedia(true);
-                        setActionError(null);
-                        try {
-                          const saved = await api.uploadMedia(file);
-                          setEventForm((prev) => ({ ...prev, imageUrl: saved.url }));
-                          await Promise.all([loadOverview(), refreshUniverse()]);
-                          notify("Event image uploaded and attached!");
-                        } catch (err) {
-                          setActionError(err instanceof Error ? err.message : "Image upload failed.");
-                        } finally {
-                          setUploadingMedia(false);
-                          e.target.value = "";
-                        }
+                        await uploadAssetImage(
+                          file,
+                          (url) => setEventForm((prev) => ({ ...prev, imageUrl: url })),
+                          "Event image uploaded and attached!"
+                        );
+                        e.target.value = "";
                       }}
                     />
                   </label>
-                  <select
-                    aria-label="Pick uploaded image for event"
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) setEventForm({ ...eventForm, imageUrl: e.target.value });
-                    }}
-                    className="input-universe w-32 shrink-0 text-xs"
-                  >
-                    <option value="">Pick media...</option>
-                    {overview.media.map((m) => (
-                      <option key={m.id} value={m.url}>
-                        {m.filename}
-                      </option>
-                    ))}
-                  </select>
                 </div>
               </div>
               {eventForm.imageUrl && (
@@ -1445,12 +1436,49 @@ export function AdminDashboard() {
                 className="input-universe"
               />
             </div>
-            <input
-              placeholder="Profile Image URL (optional)"
-              value={teamForm.imageUrl}
-              onChange={(e) => setTeamForm({ ...teamForm, imageUrl: e.target.value })}
-              className="input-universe"
-            />
+            <div>
+              <label className="label-universe">Profile Image (Upload or Paste URL)</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  placeholder="/uploads/... or https://..."
+                  value={teamForm.imageUrl}
+                  onChange={(e) => setTeamForm({ ...teamForm, imageUrl: e.target.value })}
+                  className="input-universe min-w-0 flex-1"
+                />
+                <label className="btn-aws-secondary cursor-pointer px-3 py-2 text-xs">
+                  <Upload className="h-3.5 w-3.5 text-aws-orange" />
+                  {uploadingMedia ? "Uploading..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingMedia}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      await uploadAssetImage(
+                        file,
+                        (url) => setTeamForm((prev) => ({ ...prev, imageUrl: url })),
+                        "Profile image uploaded and attached!"
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              {teamForm.imageUrl && (
+                <div className="mt-2 h-20 w-20 overflow-hidden rounded-xl border border-white/10 bg-navy-950">
+                  <img
+                    src={teamForm.imageUrl}
+                    alt="Profile preview"
+                    onError={(e) => {
+                      e.currentTarget.src = "/assets/placeholders/avatar-member.jpg";
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+            </div>
             <textarea
               rows={3}
               placeholder="Short Bio"
@@ -1458,13 +1486,36 @@ export function AdminDashboard() {
               onChange={(e) => setTeamForm({ ...teamForm, bio: e.target.value })}
               className="input-universe"
             />
-            <button type="submit" disabled={!canEditCore} className="btn-aws-primary w-full">
-              {editingTeamId ? "Update Profile" : "Save Profile"}
-            </button>
+            <div className="flex gap-2">
+              <button type="submit" disabled={!canEditCore} className="btn-aws-primary flex-1">
+                {editingTeamId ? "Update Profile" : "Save Profile"}
+              </button>
+              {editingTeamId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTeamId(null);
+                    setTeamForm({
+                      section: "member",
+                      name: "",
+                      role: "",
+                      department: "",
+                      yearOrDesignation: "",
+                      bio: "",
+                      imageUrl: "",
+                      socials: { linkedin: "", github: "", email: "" },
+                    });
+                  }}
+                  className="btn-aws-secondary"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="space-y-4 lg:col-span-7">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(["all", "faculty", "member", "community"] as const).map((sec) => (
                 <button
                   key={sec}
@@ -1485,14 +1536,23 @@ export function AdminDashboard() {
               .filter((m) => teamFilter === "all" || m.section === teamFilter)
               .map((m) => (
                 <div key={m.id} className="glass-card flex items-start justify-between gap-4 p-5">
-                  <div>
-                    <span className="font-mono text-xs uppercase text-aws-purple">
-                      {m.section} • {m.role}
-                    </span>
-                    <h3 className="mt-1 font-display text-lg font-bold text-white">{m.name}</h3>
-                    <p className="text-xs text-slate-400">
-                      {m.department} • {m.yearOrDesignation}
-                    </p>
+                  <div className="flex items-start gap-3.5">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-navy-950">
+                      <img
+                        src={m.imageUrl || "/assets/placeholders/avatar-member.jpg"}
+                        alt={m.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <span className="font-mono text-xs uppercase text-aws-purple">
+                        {m.section} • {m.role}
+                      </span>
+                      <h3 className="mt-1 font-display text-lg font-bold text-white">{m.name}</h3>
+                      <p className="text-xs text-slate-400">
+                        {m.department} • {m.yearOrDesignation}
+                      </p>
+                    </div>
                   </div>
                   {canEditCore && (
                     <div className="flex shrink-0 gap-2">
@@ -1582,12 +1642,49 @@ export function AdminDashboard() {
               onChange={(e) => setCollabForm({ ...collabForm, websiteUrl: e.target.value })}
               className="input-universe"
             />
-            <input
-              placeholder="Logo URL (optional)"
-              value={collabForm.logoUrl}
-              onChange={(e) => setCollabForm({ ...collabForm, logoUrl: e.target.value })}
-              className="input-universe"
-            />
+            <div>
+              <label className="label-universe">Partner Logo (Upload or Paste URL)</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  placeholder="/uploads/... or https://..."
+                  value={collabForm.logoUrl}
+                  onChange={(e) => setCollabForm({ ...collabForm, logoUrl: e.target.value })}
+                  className="input-universe min-w-0 flex-1"
+                />
+                <label className="btn-aws-secondary cursor-pointer px-3 py-2 text-xs">
+                  <Upload className="h-3.5 w-3.5 text-aws-orange" />
+                  {uploadingMedia ? "Uploading..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingMedia}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      await uploadAssetImage(
+                        file,
+                        (url) => setCollabForm((prev) => ({ ...prev, logoUrl: url })),
+                        "Collaborator logo uploaded and attached!"
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              {collabForm.logoUrl && (
+                <div className="mt-2 h-20 w-20 overflow-hidden rounded-xl border border-white/10 bg-navy-950">
+                  <img
+                    src={collabForm.logoUrl}
+                    alt="Collaborator logo preview"
+                    onError={(e) => {
+                      e.currentTarget.src = "/assets/placeholders/partner-emblem.jpg";
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+            </div>
             <textarea
               required
               rows={3}
@@ -1596,18 +1693,47 @@ export function AdminDashboard() {
               onChange={(e) => setCollabForm({ ...collabForm, description: e.target.value })}
               className="input-universe"
             />
-            <button type="submit" disabled={!canEditCore} className="btn-aws-primary w-full">
-              {editingCollabId ? "Update Collaborator" : "Save Collaborator"}
-            </button>
+            <div className="flex gap-2">
+              <button type="submit" disabled={!canEditCore} className="btn-aws-primary flex-1">
+                {editingCollabId ? "Update Collaborator" : "Save Collaborator"}
+              </button>
+              {editingCollabId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCollabId(null);
+                    setCollabForm({
+                      name: "",
+                      tier: "Industry Partner",
+                      description: "",
+                      websiteUrl: "",
+                      logoUrl: "",
+                    });
+                  }}
+                  className="btn-aws-secondary"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="space-y-4 lg:col-span-7">
             {overview.collaborators.map((col) => (
               <div key={col.id} className="glass-card flex items-start justify-between gap-4 p-5">
-                <div>
-                  <span className="font-mono text-xs text-aws-purple">{col.tier}</span>
-                  <h3 className="mt-1 font-display text-lg font-bold text-white">{col.name}</h3>
-                  <p className="mt-1 text-xs text-slate-300">{col.description}</p>
+                <div className="flex items-start gap-3.5">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-navy-950">
+                    <img
+                      src={col.logoUrl || "/assets/placeholders/partner-emblem.jpg"}
+                      alt={col.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <span className="font-mono text-xs text-aws-purple">{col.tier}</span>
+                    <h3 className="mt-1 font-display text-lg font-bold text-white">{col.name}</h3>
+                    <p className="mt-1 text-xs text-slate-300">{col.description}</p>
+                  </div>
                 </div>
                 {canEditCore && (
                   <div className="flex shrink-0 gap-2">
@@ -1841,88 +1967,6 @@ export function AdminDashboard() {
                 })}
             </div>
           )}
-        </div>
-      )}
-
-      {/* =========================================================
-         TAB 10: Media & Images Library
-         ========================================================= */}
-      {tab === "media" && (
-        <div className="space-y-6">
-          {canEditCore && (
-            <div className="glass-card flex flex-wrap items-center justify-between gap-4 p-6">
-              <div>
-                <h2 className="font-display text-lg font-bold text-white">Upload Image Asset</h2>
-                <p className="text-xs text-slate-400">
-                  Stored locally in /uploads or on Amazon S3 + CloudFront when MEDIA_PROVIDER=s3.
-                </p>
-              </div>
-              <label className="btn-aws-primary cursor-pointer">
-                <Upload className="h-4 w-4" />
-                {uploadingMedia ? "Uploading..." : "Select Image (Max 5 MB)"}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  disabled={uploadingMedia}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setUploadingMedia(true);
-                    try {
-                      await api.uploadMedia(file);
-                      await syncAll("Image uploaded.");
-                    } catch (err) {
-                      notify(err instanceof Error ? err.message : "Upload failed.");
-                    } finally {
-                      setUploadingMedia(false);
-                      e.target.value = "";
-                    }
-                  }}
-                />
-              </label>
-            </div>
-          )}
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {overview.media.map((m) => (
-              <div key={m.id} className="glass-card overflow-hidden">
-                <div className="h-40 bg-navy-950">
-                  <img src={m.url} alt={m.filename} className="h-full w-full object-cover" />
-                </div>
-                <div className="p-4">
-                  <p className="truncate font-mono text-xs text-white">{m.filename}</p>
-                  <p className="mt-1 truncate font-mono text-[11px] text-slate-400">{m.url}</p>
-                  <div className="mt-3 flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(m.url);
-                        setCopiedId(m.id);
-                        setTimeout(() => setCopiedId(null), 2000);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 font-mono text-xs text-aws-blue hover:border-aws-blue"
-                    >
-                      {copiedId === m.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedId === m.id ? "Copied" : "Copy URL"}
-                    </button>
-                    {canEditCore && m.uploadedBy !== "system-seed" && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await api.deleteMedia(m.id);
-                          await syncAll("Media deleted.");
-                        }}
-                        className="rounded-lg border border-red-500/30 p-1.5 text-red-400 hover:bg-red-500/15"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       )}
     </div>
