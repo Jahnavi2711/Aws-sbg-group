@@ -124,7 +124,7 @@ export function HomePage() {
               </div>
 
               <h1 className="gsap-hero-stagger mt-3.5 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                <span className="bg-gradient-to-r from-white via-slate-100 to-[#F43CFF] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-b from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
                   {homepage.universeTitle}
                 </span>
               </h1>
