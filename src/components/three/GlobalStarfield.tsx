@@ -61,7 +61,7 @@ export function GlobalStarfield() {
     const stars = new THREE.InstancedMesh(starGeo, starMat, count);
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const palette = ["#CBD5E1", "#60A5FA", "#818CF8", "#F59E0B"];
+    const palette = ["#F8FAFC", "#F43CFF", "#9333EA", "#5B8DEF"];
 
     for (let i = 0; i < count; i++) {
       dummy.position.set(
