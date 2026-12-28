@@ -53,7 +53,7 @@ export function GlobalStarfield() {
     const starMat = new THREE.MeshBasicMaterial({
       map: starTex,
       transparent: true,
-      opacity: 0.26,
+      opacity: 0.34,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -61,7 +61,7 @@ export function GlobalStarfield() {
     const stars = new THREE.InstancedMesh(starGeo, starMat, count);
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const palette = ["#F4F4F5", "#AD5CFF", "#FFC080", "#A1A1AA"];
+    const palette = ["#CBD5E1", "#60A5FA", "#818CF8", "#F59E0B"];
 
     for (let i = 0; i < count; i++) {
       dummy.position.set(
