@@ -117,14 +117,14 @@ export function HomePage() {
         {/* Bottom-Left Compact Glassmorphic Overlay (below 3D stage on mobile, overlaid cleanly on desktop) */}
         {!cinemaMode && (
           <div className="pointer-events-none relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 pt-6 sm:px-6 sm:pb-8 sm:pt-16 lg:px-8">
-            <div className="max-w-lg rounded-3xl border border-white/15 bg-navy-950/75 p-5 backdrop-blur-md sm:bg-navy-950/60 sm:p-7">
-              <div className="gsap-hero-stagger inline-flex items-center gap-2 rounded-full border border-aws-blue/35 bg-aws-blue/10 px-3 py-1 font-mono text-[11px] text-aws-blue">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-aws-emerald" />
+            <div className="max-w-lg rounded-2xl border border-white/[0.12] bg-navy-950/85 p-5 backdrop-blur-md sm:bg-navy-950/75 sm:p-7">
+              <div className="gsap-hero-stagger inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 font-mono text-[11px] text-slate-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-aws-orange" />
                 {homepage.heroBadge}
               </div>
 
               <h1 className="gsap-hero-stagger mt-3.5 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                <span className="bg-gradient-to-r from-aws-orange via-amber-300 to-aws-blue bg-clip-text text-transparent">
+                <span className="bg-gradient-to-b from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
                   {homepage.universeTitle}
                 </span>
               </h1>
